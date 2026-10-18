@@ -10,6 +10,9 @@ door** can.
 It runs on your machine, holds an atlas of 9 models across 13 capabilities and
 every environment each one ships, and refuses to pretend.
 
+This project is licensed under the Apache License, Version 2.0. See the
+`LICENSE` file for the full text.
+
 ## The three rules, which are not settings
 
 |                  |                                                            |
