@@ -1,13 +1,9 @@
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { Link } from "@/components/link.tsx";
 import { buttonClass } from "@/components/ui/variants.ts";
 
-export const Route = createRootRoute({
-  component: Outlet,
-  notFoundComponent: NotFound,
-});
-
-function NotFound() {
+/** Shown for any address that is not one of ALGM's pages. */
+export function NotFound() {
   return (
     <AppShell>
       <PageHeader kicker="Not found" title="There is no page at that address." />

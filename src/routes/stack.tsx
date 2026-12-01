@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { Link } from "@/components/link.tsx";
 import { HonestyBar } from "@/components/marks.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { panelClass } from "@/components/ui/variants.ts";
@@ -13,9 +13,7 @@ import {
   trainingLabel,
 } from "@/lib/catalog.ts";
 
-export const Route = createFileRoute("/stack")({ component: StackPage });
-
-function StackPage() {
+export function StackPage() {
   return (
     <AppShell>
       <PageHeader

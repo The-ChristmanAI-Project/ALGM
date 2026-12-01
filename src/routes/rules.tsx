@@ -1,12 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { Link } from "@/components/link.tsx";
 import { RulesGrid } from "@/components/rules-grid.tsx";
 import { buttonClass, panelClass } from "@/components/ui/variants.ts";
 import { RULES_LINE } from "@/lib/rules.ts";
 
-export const Route = createFileRoute("/rules")({ component: RulesPage });
-
-function RulesPage() {
+export function RulesPage() {
   return (
     <AppShell>
       <PageHeader

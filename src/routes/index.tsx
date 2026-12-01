@@ -1,7 +1,7 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpRight, Radar } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { ArrowUpRightIcon, RadarIcon } from "@/components/icons.tsx";
+import { Link } from "@/components/link.tsx";
 import { HonestyBar, LivePip } from "@/components/marks.tsx";
 import { RulesGrid } from "@/components/rules-grid.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -10,14 +10,13 @@ import { Input } from "@/components/ui/field.tsx";
 import { panelClass } from "@/components/ui/variants.ts";
 import { atlasDoors, getEnv, honestyTone } from "@/lib/catalog.ts";
 import { HONESTY_LOCAL_URL } from "@/lib/honesty-local.ts";
+import { useNavigate } from "@/lib/navigation.ts";
 import { heldCount, useAlgm } from "@/lib/store.ts";
 import { formatBytes, timeAgo } from "@/lib/utils.ts";
 
-export const Route = createFileRoute("/")({ component: Command });
-
 const REFRESH_MS = 15_000;
 
-function Command() {
+export function Command() {
   const navigate = useNavigate();
   const watch = useAlgm((s) => s.watch);
   const sessions = useAlgm((s) => s.sessions);
@@ -40,7 +39,7 @@ function Command() {
   function submit(e: FormEvent) {
     e.preventDefault();
     const query = q.trim();
-    void navigate({ to: "/advisor", search: query ? { q: query } : {} });
+    navigate({ to: "/advisor", search: query ? { q: query } : {} });
   }
 
   return (
@@ -155,7 +154,7 @@ function Command() {
                       to="/watch"
                       className="flex items-start gap-3 rounded-xl bg-raised px-3 py-3 hover:bg-raised/80"
                     >
-                      <Radar className="mt-0.5 size-4 text-warn" aria-hidden="true" />
+                      <RadarIcon className="mt-0.5 size-4 text-warn" aria-hidden="true" />
                       <span>
                         <span className="block text-sm">Pasted text, unread</span>
                         <span className="mt-1 block text-xs text-faint">
@@ -191,7 +190,7 @@ function Command() {
               to="/learn"
               className="mt-3 inline-flex items-center gap-1 text-xs text-accent hover:underline"
             >
-              Learn the craft <ArrowUpRight className="size-3" aria-hidden="true" />
+              Learn the craft <ArrowUpRightIcon className="size-3" aria-hidden="true" />
             </Link>
           </section>
         </div>

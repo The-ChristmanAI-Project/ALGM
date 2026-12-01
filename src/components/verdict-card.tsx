@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
 import { CAPABILITIES, getEnv, getModel } from "@/lib/catalog.ts";
 import type { Verdict, VerdictKind } from "@/lib/types.ts";
+import { Link } from "./link.tsx";
 import { HonestyBar } from "./marks.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { panelClass, type Tone } from "./ui/variants.ts";

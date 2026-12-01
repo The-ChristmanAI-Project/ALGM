@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
 import { HonestyBar, LivePip } from "@/components/marks.tsx";
@@ -11,11 +10,9 @@ import { useAlgm } from "@/lib/store.ts";
 import type { HonestySession } from "@/lib/types.ts";
 import { timeAgo } from "@/lib/utils.ts";
 
-export const Route = createFileRoute("/honesty")({ component: Honesty });
-
 const REFRESH_MS = 15_000;
 
-function Honesty() {
+export function Honesty() {
   const sessions = useAlgm((s) => s.sessions);
   const feed = useAlgm((s) => s.feed);
   const refresh = useAlgm((s) => s.refreshSessions);
