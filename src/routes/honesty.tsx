@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
 import { HonestyBar, LivePip } from "@/components/marks.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -10,24 +9,16 @@ import { useAlgm } from "@/lib/store.ts";
 import type { HonestySession } from "@/lib/types.ts";
 import { timeAgo } from "@/lib/utils.ts";
 
-const REFRESH_MS = 15_000;
-
 export function Honesty() {
   const sessions = useAlgm((s) => s.sessions);
   const feed = useAlgm((s) => s.feed);
   const refresh = useAlgm((s) => s.refreshSessions);
   const drift = sessions.filter((s) => s.drift);
 
-  useEffect(() => {
-    void refresh();
-    const t = setInterval(() => void refresh(), REFRESH_MS);
-    return () => clearInterval(t);
-  }, [refresh]);
-
   return (
     <AppShell>
       <PageHeader
-        kicker="Honesty"
+        kicker="Where it runs"
         title="Where the agent is, and where the words go."
         lede="Every session here was reported by Honesty Local, HONESTY's watcher on this computer. The path comes from what it saw; the claim comes from the atlas. Each model is shown by the name Honesty Local gave it. When the watcher is not running this page is empty and says so."
         action={

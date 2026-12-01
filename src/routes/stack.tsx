@@ -17,7 +17,7 @@ export function StackPage() {
   return (
     <AppShell>
       <PageHeader
-        kicker="Stack"
+        kicker="AI guide"
         title="Every door ALGM knows."
         lede="Capabilities are per door: the website and the API are different doors. Each door carries a written honesty score and the reason for it. Nothing here can be switched off or hidden."
         action={

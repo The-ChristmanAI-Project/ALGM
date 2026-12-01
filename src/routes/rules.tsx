@@ -8,7 +8,7 @@ export function RulesPage() {
   return (
     <AppShell>
       <PageHeader
-        kicker="Rules"
+        kicker="Our promise"
         title={RULES_LINE}
         lede="These are not settings. They are not a plan. They are written into ALGM itself, so nothing in the app can switch them off."
       />

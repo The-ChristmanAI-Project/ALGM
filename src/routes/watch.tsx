@@ -42,7 +42,7 @@ export function Watch() {
   return (
     <AppShell>
       <PageHeader
-        kicker="Watch"
+        kicker="Check a claim"
         title="Pasted claims stay unread until you open them."
         lede="Paste a model card, changelog or policy excerpt. ALGM keeps it on this computer, unread, with its size and SHA-256 fingerprint. When you open it, ALGM checks it for a claim that contradicts the atlas and for signs it is cut off. A paste never changes the atlas."
         action={<p className="text-xs text-muted tabular-nums">{heldCount(items)} held</p>}
