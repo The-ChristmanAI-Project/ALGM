@@ -50,7 +50,7 @@ export function Advisor() {
   return (
     <AppShell>
       <PageHeader
-        kicker="Advisor"
+        kicker="Ask ALGM"
         title="Ask before you burn a session."
         lede="Name the move and the model. If that model, at that door, cannot do it, ALGM says so and points at another door. It will not lock you out of the one that cannot. Answers come from the atlas on this computer; nothing you type leaves it."
       />

@@ -286,3 +286,19 @@ test("an unreachable watcher is reported offline, never as data", async () => {
   assert.equal(feed.state, "offline");
   assert.equal(sessions.length, 0);
 });
+
+test("a session says whether it is running now or only set up, and where it was seen", () => {
+  const running = sessionFromRow(
+    anthropic("claude-opus-4-20250514", { via: "Google Chrome", host: "claude.ai" }),
+    NOW,
+  );
+  assert.equal(running.inUse, true);
+  assert.equal(running.place, "Google Chrome · claude.ai");
+
+  const setUp = sessionFromRow(
+    row({ id: "llama3.3:70b", name: "llama3.3:70b", status: "configured", via: null, host: null }),
+    NOW,
+  );
+  assert.equal(setUp.inUse, false);
+  assert.equal(setUp.place, "Ollama · on this computer");
+});

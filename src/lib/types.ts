@@ -120,6 +120,10 @@ export type HonestySession = {
   door?: DoorRef;
   claimedOrigin: string;
   observedPath: string[];
+  /** Honesty Local saw it answering just now, not only set up on this computer. */
+  inUse: boolean;
+  /** Where Honesty Local saw it, in a person's words: the program and the site, when it named them. */
+  place: string;
   /** The door's written honesty score. Meaningless when `scored` is false. */
   honesty: number;
   scored: boolean;

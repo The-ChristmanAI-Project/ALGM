@@ -11,7 +11,7 @@ export function AlgmMark({ className }: { className?: string }) {
       <path
         d="M7 19.5 16 16 25 12.5"
         className="stroke-accent"
-        strokeWidth="1.2"
+        strokeWidth="1.4"
         strokeLinecap="round"
       />
       <rect
@@ -21,7 +21,7 @@ export function AlgmMark({ className }: { className?: string }) {
         height="5"
         rx="0.6"
         className="stroke-accent"
-        strokeWidth="1.2"
+        strokeWidth="1.4"
       />
       <rect
         x="23"
@@ -30,7 +30,7 @@ export function AlgmMark({ className }: { className?: string }) {
         height="5"
         rx="0.6"
         className="stroke-accent"
-        strokeWidth="1.2"
+        strokeWidth="1.4"
       />
       <g transform="rotate(45 16 16)">
         <rect x="11.6" y="11.6" width="8.8" height="8.8" rx="2.4" className="fill-stone" />
@@ -40,13 +40,13 @@ export function AlgmMark({ className }: { className?: string }) {
           width="4.2"
           height="4.2"
           rx="1"
-          stroke="#0b0c0e"
+          stroke="#0a0e1a"
           strokeOpacity="0.35"
           strokeWidth="0.6"
         />
         <path
           d="M11.6 11.6 13.9 13.9M20.4 11.6 18.1 13.9M11.6 20.4 13.9 18.1M20.4 20.4 18.1 18.1"
-          stroke="#0b0c0e"
+          stroke="#0a0e1a"
           strokeOpacity="0.35"
           strokeWidth="0.6"
         />

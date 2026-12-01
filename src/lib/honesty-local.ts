@@ -15,7 +15,7 @@
  * Sonnet 5 session is never shown as Sonnet 4.
  */
 
-import { getEnv, getModel } from "./catalog.ts";
+import { getEnv, getModel, honestyTone } from "./catalog.ts";
 import type {
   DoorRef,
   EnvKind,
@@ -177,6 +177,14 @@ export function observedPath(row: HonestyRow): string[] {
   return hops;
 }
 
+/** "Google Chrome · claude.ai", "Ollama · on this computer": where it was seen, without arrows. */
+export function placeOf(row: HonestyRow): string {
+  // A loopback address means nothing to a person; on this computer is what it says.
+  if (row.where === "local") return `${row.via || row.provider} · on this computer`;
+  const parts = [row.via, row.host].filter((p): p is string => typeof p === "string" && p !== "");
+  return parts.length ? parts.join(" · ") : row.provider;
+}
+
 function stamp(at: string | null | undefined, fallback: number): number {
   if (!at) return fallback;
   const t = Date.parse(at);
@@ -203,6 +211,8 @@ export function sessionFromRow(row: HonestyRow, now = Date.now()): HonestySessio
     observed: row.name || row.id,
     provider: row.provider,
     observedPath: observedPath(row),
+    inUse: row.status === "in_use",
+    place: placeOf(row),
     at: stamp(row.at, now),
   };
 
@@ -315,4 +325,11 @@ export async function fetchHonestySessions(
       sessions: [],
     };
   }
+}
+
+/** The colour a session is drawn in: red when its claim and path disagree, grey when ALGM has no score. */
+export function sessionTone(s: HonestySession): "good" | "warn" | "bad" | "mute" {
+  if (s.drift) return "bad";
+  if (!s.scored) return "mute";
+  return honestyTone(s.honesty);
 }

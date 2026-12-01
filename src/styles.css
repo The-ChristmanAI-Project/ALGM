@@ -1,24 +1,65 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/inter-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/inter-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/inter-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter Display";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/inter-display-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter Display";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/inter-display-800.woff2") format("woff2");
+}
+
+/* The Christman AI Project colors. Green, amber and red always mean the same thing:
+   stays on this computer, check the setting, trouble. */
 @theme {
-  --color-bg: #0b0c0e;
-  --color-surface: #131416;
-  --color-raised: #1b1d21;
-  --color-fg: #eceae4;
-  --color-muted: #8e8f8c;
-  --color-faint: #6a6b68;
-  --color-accent: #9eb6c4;
-  --color-accent-fg: #0b0c0e;
+  --color-void: #00050f;
+  --color-bg: #0a0e1a;
+  --color-surface: #0f1628;
+  --color-raised: #152038;
+  --color-fg: #eaf2ff;
+  --color-muted: #8fa3c2;
+  --color-faint: #5d6f8e;
+  --color-accent: #0084ff;
+  --color-accent-fg: #ffffff;
+  --color-cyan: #00f5ff;
   /* Tiffany blue: the stone at the centre of the ALGM mark, and only there. */
   --color-stone: #81d8d0;
-  --color-line: color-mix(in oklab, var(--color-fg) 12%, transparent);
-  --color-line-strong: color-mix(in oklab, var(--color-fg) 22%, transparent);
-  --color-good: #8fad98;
-  --color-warn: #c4b08a;
-  --color-bad: #c48980;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --color-line: rgb(120 190 255 / 0.1);
+  --color-line-strong: rgb(120 190 255 / 0.22);
+  --color-good: #00e676;
+  --color-warn: #ffb800;
+  --color-bad: #ff2d2d;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -37,11 +78,9 @@
 
   body {
     font-family: var(--font-sans);
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--color-bg) 92%, #14181d) 0%,
-      var(--color-bg) 28%
-    );
+    background-image:
+      radial-gradient(900px 520px at 78% -8%, rgb(0 132 255 / 0.2), transparent 62%),
+      radial-gradient(700px 420px at 30% 0%, rgb(0 245 255 / 0.06), transparent 60%);
     background-attachment: fixed;
   }
 
@@ -49,6 +88,7 @@
   h2,
   h3 {
     text-wrap: balance;
+    font-weight: 700;
   }
 
   p {
@@ -89,6 +129,21 @@
   }
 }
 
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep {
+  transform-origin: 0 0;
+  animation: sweep 6s linear infinite;
+}
+
+.glow {
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
 .rise {
   animation: rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -99,7 +154,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rise,
-  .live-pip {
+  .live-pip,
+  .radar-sweep {
     animation: none;
   }
 }
