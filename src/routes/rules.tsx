@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppShell, PageHeader } from "@/components/app-shell";
-import { RulesGrid } from "@/components/rules-covenant";
-import { Button } from "@/components/ui/button";
-import { RULES_LINE } from "@/lib/rules";
+import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { RulesGrid } from "@/components/rules-grid.tsx";
+import { buttonClass, panelClass } from "@/components/ui/variants.ts";
+import { RULES_LINE } from "@/lib/rules.ts";
 
 export const Route = createFileRoute("/rules")({ component: RulesPage });
 
@@ -12,12 +12,12 @@ function RulesPage() {
       <PageHeader
         kicker="Rules"
         title={RULES_LINE}
-        lede="These are not settings. They are not a plan. They cannot be switched off. ALGM sits on this device and tells the truth about the doors you walk through."
+        lede="These are not settings. They are not a plan. They are written into ALGM itself, so nothing in the app can switch them off."
       />
 
       <RulesGrid />
 
-      <blockquote className="mt-8 max-w-2xl rounded-2xl bg-surface px-5 py-5 shadow-[0_0_0_1px_var(--color-line)]">
+      <blockquote className={`${panelClass} mt-8 max-w-2xl`}>
         <p className="text-xs tracking-[0.14em] text-muted uppercase">The contract</p>
         <p className="mt-2 font-display text-xl leading-snug text-fg">
           Guidance without a gate. Honesty without an off switch. No theater.
@@ -25,14 +25,12 @@ function RulesPage() {
       </blockquote>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Button asChild>
-          <Link to="/advisor">Ask the advisor</Link>
-        </Button>
-        <Button variant="secondary" asChild>
-          <Link to="/learn/$slug" params={{ slug: "the-rules" }}>
-            Read the briefing
-          </Link>
-        </Button>
+        <Link to="/advisor" className={buttonClass("primary")}>
+          Ask the advisor
+        </Link>
+        <Link to="/learn/$slug" params={{ slug: "the-rules" }} className={buttonClass("secondary")}>
+          Read the briefing
+        </Link>
       </div>
     </AppShell>
   );

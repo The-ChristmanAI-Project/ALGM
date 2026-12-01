@@ -1,35 +1,19 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import appCss from "../styles.css?url";
-
-const APP_NAME = "Advanced Learning Guidance Management";
+import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
+import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { buttonClass } from "@/components/ui/variants.ts";
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: APP_NAME },
-      { name: "theme-color", content: "#0b0c0e" },
-      {
-        name: "description",
-        content:
-          "On-device guidance for the AI you actually use — agent origin, capability honesty, and where your data goes.",
-      },
-    ],
-    links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "stylesheet", href: appCss },
-    ],
-  }),
-  component: () => (
-    <html lang="en" className="antialiased" suppressHydrationWarning>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  ),
+  component: Outlet,
+  notFoundComponent: NotFound,
 });
+
+function NotFound() {
+  return (
+    <AppShell>
+      <PageHeader kicker="Not found" title="There is no page at that address." />
+      <Link to="/" className={buttonClass("secondary")}>
+        Back to Command
+      </Link>
+    </AppShell>
+  );
+}

@@ -1,4 +1,15 @@
-import type { CapLevel, CapabilityId, Model } from "./types";
+import type { CapLevel, CapabilityId, Environment, Model, TrainingPolicy } from "./types.ts";
+
+/**
+ * The atlas.
+ *
+ * Written by hand into this release. It is not live: it does not fetch vendor terms,
+ * model lists or prices, and it is only as current as the last edit to this file.
+ * The pages say so wherever they show it. Capabilities are recorded per door, because
+ * the same model can do different things on a website, an API and an enterprise region.
+ */
+export const ATLAS_NOTE =
+  "The atlas is written by hand into this release. It is not live, so check the vendor's current terms before you lean on any entry.";
 
 export const CAPABILITIES: Record<
   CapabilityId,
@@ -17,41 +28,35 @@ export const CAPABILITIES: Record<
       "multi agent",
       "crew",
       "autogen",
-      "orchestrat",
+      "orchestrat*",
       "worker pool",
     ],
   },
   tools: {
     label: "Tool use",
     blurb: "Function calling, MCP, or other external tools mid-turn.",
-    aliases: ["tool", "tools", "function call", "mcp", "plugins"],
+    aliases: ["tool", "tools", "function call", "function calling", "mcp", "plugins"],
   },
   computer_use: {
     label: "Computer use",
     blurb: "The model drives a desktop, browser, or GUI on your behalf.",
-    aliases: [
-      "computer use",
-      "computer-use",
-      "operator",
-      "desktop control",
-      "gui agent",
-      "click",
-    ],
+    aliases: ["computer use", "computer-use", "operator", "desktop control", "gui agent", "click"],
   },
   vision: {
     label: "Vision",
     blurb: "Read images, screenshots, and diagrams you attach.",
-    aliases: ["vision", "image understanding", "screenshot", "ocr", "see"],
+    aliases: ["vision", "image understanding", "screenshot", "screenshots", "ocr", "see"],
   },
   image_gen: {
     label: "Image generation",
     blurb: "Produce new images from a prompt.",
     aliases: [
       "image gen",
-      "imagine",
+      "image generation",
       "generate image",
+      "generate an image",
       "draw",
-      "dall",
+      "dall*",
       "flux",
       "picture",
     ],
@@ -69,13 +74,7 @@ export const CAPABILITIES: Record<
   code_exec: {
     label: "Code execution",
     blurb: "Run code in a sandbox and return the result.",
-    aliases: [
-      "code execution",
-      "code interpreter",
-      "run code",
-      "sandbox",
-      "execute python",
-    ],
+    aliases: ["code execution", "code interpreter", "run code", "sandbox", "execute python"],
   },
   web_search: {
     label: "Web search",
@@ -85,17 +84,17 @@ export const CAPABILITIES: Record<
   long_context: {
     label: "Long context",
     blurb: "Hundreds of thousands of tokens in a single window.",
-    aliases: ["long context", "100k", "200k", "1m", "million token", "needle"],
+    aliases: ["long context", "100k", "200k", "1m", "million token", "million tokens", "needle"],
   },
   fine_tune: {
     label: "Fine-tune",
     blurb: "Train a specialist from your own examples.",
-    aliases: ["fine-tune", "finetune", "fine tune", "lora", "adapter"],
+    aliases: ["fine-tune", "finetune", "fine tune", "fine-tuning", "lora", "adapter"],
   },
   offline: {
     label: "Offline",
     blurb: "Works with the network unplugged.",
-    aliases: ["offline", "airgap", "air-gapped", "no internet"],
+    aliases: ["offline", "airgap", "air-gapped", "air gapped", "no internet"],
   },
   on_device: {
     label: "On-device",
@@ -104,87 +103,9 @@ export const CAPABILITIES: Record<
   },
 };
 
+export const CAPABILITY_IDS = Object.keys(CAPABILITIES) as CapabilityId[];
+
 export const MODELS: Model[] = [
-  {
-    id: "grok-4.5",
-    name: "Grok 4.5",
-    short: "Grok 4.5",
-    family: "grok",
-    provider: "xAI",
-    aliases: ["grok", "grok 4.5", "grok-4.5", "xai"],
-    summary:
-      "xAI’s current flagship. Strong at tool use, live search, and image generation. Native swarming is not a product — you still write the loop.",
-    origin: "Colossus supercluster, Memphis, United States",
-    defaultEnv: "grok-api",
-    environments: [
-      {
-        id: "grok-web",
-        label: "grok.com",
-        kind: "web",
-        region: "United States",
-        facility: "Colossus · Memphis",
-        capabilities: {
-          swarm: "no",
-          tools: "yes",
-          computer_use: "no",
-          vision: "yes",
-          image_gen: "yes",
-          video: "limited",
-          voice: "yes",
-          code_exec: "limited",
-          web_search: "yes",
-          long_context: "yes",
-          fine_tune: "no",
-          offline: "no",
-          on_device: "no",
-        },
-        notes:
-          "Single-assistant product. Image and search are first-class. There is no worker pool or swarm UI.",
-        data: {
-          leavesDevice: true,
-          training: "opt_out",
-          retention: "Conversation history on the account; API logs shorter",
-          subprocessors: ["xAI", "cloud edge (US)"],
-          honesty: 78,
-          honestyWhy:
-            "Traffic is US-routed to Colossus. Consumer chats may be used to improve the product unless you opt out where offered.",
-        },
-      },
-      {
-        id: "grok-api",
-        label: "xAI API",
-        kind: "api",
-        region: "United States",
-        facility: "Colossus · Memphis",
-        capabilities: {
-          swarm: "limited",
-          tools: "yes",
-          computer_use: "limited",
-          vision: "yes",
-          image_gen: "yes",
-          video: "limited",
-          voice: "yes",
-          code_exec: "limited",
-          web_search: "yes",
-          long_context: "yes",
-          fine_tune: "no",
-          offline: "no",
-          on_device: "no",
-        },
-        notes:
-          "You can fan out multiple completions yourself. xAI does not ship a hosted swarm orchestrator.",
-        data: {
-          leavesDevice: true,
-          training: "never",
-          retention: "API payloads retained for abuse review, not training by default",
-          subprocessors: ["xAI"],
-          honesty: 84,
-          honestyWhy:
-            "API traffic stays on xAI infrastructure in the US. Confirm the current zero-training clause in the API terms — ALGM does not re-read the PDF for you.",
-        },
-      },
-    ],
-  },
   {
     id: "claude-opus-4",
     name: "Claude Opus 4",
@@ -284,8 +205,7 @@ export const MODELS: Model[] = [
           offline: "no",
           on_device: "no",
         },
-        notes:
-          "Data residency follows the AWS region you pick. Still one model per invoke.",
+        notes: "Data residency follows the AWS region you pick. Still one model per invoke.",
         data: {
           leavesDevice: true,
           training: "never",
@@ -293,7 +213,7 @@ export const MODELS: Model[] = [
           subprocessors: ["AWS"],
           honesty: 90,
           honestyWhy:
-            "Enterprise path. Anthropic does not train on Bedrock customer content. Region is the one you configured — verify it.",
+            "Enterprise path. Anthropic does not train on Bedrock customer content. Region is the one you configured, so verify it.",
         },
       },
     ],
@@ -440,8 +360,7 @@ export const MODELS: Model[] = [
           offline: "no",
           on_device: "no",
         },
-        notes:
-          "Fine-tunes and tool loops are API features. Orchestrate swarms on your side.",
+        notes: "Fine-tunes and tool loops are API features. Orchestrate swarms on your side.",
         data: {
           leavesDevice: true,
           training: "never",
@@ -481,7 +400,7 @@ export const MODELS: Model[] = [
           subprocessors: ["Microsoft Azure"],
           honesty: 88,
           honestyWhy:
-            "Data stays in the Azure resource you provisioned. Confirm the region — it is not always US.",
+            "Data stays in the Azure resource you provisioned. Confirm the region, because it is not always US.",
         },
       },
     ],
@@ -598,7 +517,7 @@ export const MODELS: Model[] = [
           on_device: "yes",
         },
         notes:
-          "Swarms work if you run a coordinator (your script, Open WebUI, Crew-style loop). The model will not invent one.",
+          "Swarms work if you run a coordinator (your script, Open WebUI, a crew-style loop). The model will not invent one.",
         data: {
           leavesDevice: false,
           training: "never",
@@ -619,7 +538,7 @@ export const MODELS: Model[] = [
     provider: "Alibaba (weights) · you (runtime)",
     aliases: ["qwen", "qwen2", "qwen local"],
     summary:
-      "Strong local coder. Same honesty profile as any local runtime — as long as you do not point it at a hosted Qwen endpoint.",
+      "Strong local coder. Same honesty profile as any local runtime, as long as you do not point it at a hosted Qwen endpoint.",
     origin: "This device (weights from Alibaba)",
     defaultEnv: "qwen-local",
     environments: [
@@ -644,7 +563,7 @@ export const MODELS: Model[] = [
           offline: "yes",
           on_device: "yes",
         },
-        notes: "Do not confuse with Qwen Chat online — that is a different data path.",
+        notes: "Do not confuse with Qwen Chat online. That is a different data path.",
         data: {
           leavesDevice: false,
           training: "never",
@@ -664,14 +583,13 @@ export const MODELS: Model[] = [
     family: "mistral",
     provider: "Mistral",
     aliases: ["mistral", "le chat"],
-    summary:
-      "EU-native option. le Chat vs La Plateforme vs Azure/AWS is the residency choice.",
+    summary: "EU-native option. Le Chat vs La Plateforme vs Azure/AWS is the residency choice.",
     origin: "European Union (default) / chosen cloud",
     defaultEnv: "mistral-api",
     environments: [
       {
         id: "le-chat",
-        label: "le Chat",
+        label: "Le Chat",
         kind: "web",
         region: "European Union",
         facility: "Mistral EU control plane",
@@ -742,7 +660,7 @@ export const MODELS: Model[] = [
     provider: "DeepSeek",
     aliases: ["deepseek", "deep seek"],
     summary:
-      "Very capable, very cheap hosted — and a sharp honesty drop. Run the open weights locally if the work is sensitive.",
+      "Very capable, very cheap hosted, and a sharp honesty drop. Run the open weights locally if the work is sensitive.",
     origin: "People’s Republic of China (hosted) / this device (local weights)",
     defaultEnv: "deepseek-chat",
     environments: [
@@ -767,8 +685,7 @@ export const MODELS: Model[] = [
           offline: "no",
           on_device: "no",
         },
-        notes:
-          "Hosted DeepSeek is not a US/EU data path. ALGM will not pretend otherwise.",
+        notes: "Hosted DeepSeek is not a US/EU data path. ALGM will not pretend otherwise.",
         data: {
           leavesDevice: true,
           training: "unknown",
@@ -800,7 +717,8 @@ export const MODELS: Model[] = [
           offline: "yes",
           on_device: "yes",
         },
-        notes: "Same family, opposite data path. This is the DeepSeek ALGM will recommend for private work.",
+        notes:
+          "Same family, opposite data path. This is the DeepSeek ALGM will recommend for private work.",
         data: {
           leavesDevice: false,
           training: "never",
@@ -814,35 +732,30 @@ export const MODELS: Model[] = [
   },
 ];
 
-export const ALL_MODEL_IDS = MODELS.map((m) => m.id);
-
-export function getModel(id: string) {
+export function getModel(id: string): Model | undefined {
   return MODELS.find((m) => m.id === id);
 }
 
-export function getEnv(modelId: string, envId: string) {
+export function getEnv(modelId: string, envId: string): Environment | undefined {
   return getModel(modelId)?.environments.find((e) => e.id === envId);
 }
 
-export function capOf(
-  modelId: string,
-  envId: string,
-  cap: CapabilityId,
-): CapLevel {
+/** The model's default door. Every model has one; the catalog tests hold that. */
+export function defaultEnvOf(model: Model): Environment | undefined {
+  return model.environments.find((e) => e.id === model.defaultEnv);
+}
+
+/** What a door can do with a capability. An unknown door, or no entry, is "no". */
+export function capOf(modelId: string, envId: string, cap: CapabilityId): CapLevel {
   return getEnv(modelId, envId)?.capabilities[cap] ?? "no";
 }
 
-export function honestyOf(modelId: string, envId?: string): number {
-  const model = getModel(modelId);
-  if (!model) return 0;
-  const env =
-    model.environments.find((e) => e.id === envId) ??
-    model.environments.find((e) => e.id === model.defaultEnv) ??
-    model.environments[0];
-  return env?.data.honesty ?? 0;
+/** Every door in the atlas, in atlas order. These are entries in a book, not live sessions. */
+export function atlasDoors(): { model: Model; env: Environment }[] {
+  return MODELS.flatMap((model) => model.environments.map((env) => ({ model, env })));
 }
 
-export function trainingLabel(t: Model["environments"][number]["data"]["training"]) {
+export function trainingLabel(t: TrainingPolicy): string {
   switch (t) {
     case "never":
       return "Not used for training";
@@ -852,7 +765,11 @@ export function trainingLabel(t: Model["environments"][number]["data"]["training
       return "Trains only if you opt in";
     case "default_on":
       return "Used for training by default";
-    default:
+    case "unknown":
       return "Training policy unclear";
   }
+}
+
+export function honestyTone(score: number): "good" | "warn" | "bad" {
+  return score >= 80 ? "good" : score >= 60 ? "warn" : "bad";
 }

@@ -1,56 +1,27 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { CAPABILITIES, getEnv, getModel } from "@/lib/catalog";
-import { explainVerdict } from "@/lib/guide";
-import type { Verdict, VerdictKind } from "@/lib/types";
-import { HonestyBar } from "@/components/marks";
+import { CAPABILITIES, getEnv, getModel } from "@/lib/catalog.ts";
+import type { Verdict, VerdictKind } from "@/lib/types.ts";
+import { HonestyBar } from "./marks.tsx";
+import { Badge } from "./ui/badge.tsx";
+import { panelClass, type Tone } from "./ui/variants.ts";
 
-const KIND: Record<
-  VerdictKind,
-  { label: string; tone: "good" | "warn" | "bad" | "mute" | "accent" }
-> = {
+const KIND: Record<VerdictKind, { label: string; tone: Tone }> = {
   allowed: { label: "Allowed", tone: "good" },
-  limited: { label: "Limited", tone: "warn" },
+  limited: { label: "Partial", tone: "warn" },
   blocked: { label: "Not this door", tone: "bad" },
+  doors: { label: "Doors", tone: "accent" },
   privacy: { label: "Path", tone: "accent" },
-  unknown: { label: "Unmapped", tone: "mute" },
+  unknown: { label: "Not placed", tone: "mute" },
 };
 
-export function VerdictCard({
-  verdict,
-  explain,
-}: {
-  verdict: Verdict;
-  explain?: boolean;
-}) {
+/** A verdict, worked out on this computer from the atlas. Nothing on this card was sent anywhere. */
+export function VerdictCard({ verdict }: { verdict: Verdict }) {
   const meta = KIND[verdict.kind];
   const model = verdict.modelId ? getModel(verdict.modelId) : undefined;
-  const env =
-    verdict.modelId && verdict.envId ? getEnv(verdict.modelId, verdict.envId) : undefined;
-  const [note, setNote] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string>();
-
-  async function ask() {
-    setBusy(true);
-    setErr(undefined);
-    const res = await explainVerdict({
-      data: {
-        query: verdict.query,
-        headline: verdict.headline,
-        body: verdict.body,
-        teach: verdict.teach,
-      },
-    });
-    setBusy(false);
-    if (!res.ok) setErr(res.error);
-    else setNote(res.text);
-  }
+  const env = verdict.modelId && verdict.envId ? getEnv(verdict.modelId, verdict.envId) : undefined;
 
   return (
-    <article className="rounded-2xl bg-surface p-4 shadow-[0_0_0_1px_var(--color-line)] sm:p-5">
+    <article className={panelClass} aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={meta.tone}>{meta.label}</Badge>
         {verdict.capability && <Badge>{CAPABILITIES[verdict.capability].label}</Badge>}
@@ -61,7 +32,9 @@ export function VerdictCard({
           </span>
         )}
       </div>
-      <h2 className="mt-3 font-display text-2xl leading-tight tracking-tight">{verdict.headline}</h2>
+      <h2 className="mt-3 font-display text-2xl leading-tight tracking-tight">
+        {verdict.headline}
+      </h2>
       <p className="mt-3 text-sm leading-relaxed text-muted">{verdict.body}</p>
       <p className="mt-4 border-l-2 border-accent/40 pl-3 text-sm leading-relaxed text-fg">
         {verdict.teach}
@@ -81,7 +54,7 @@ export function VerdictCard({
                       {m?.short} · {e?.label}
                     </p>
                     <Badge tone={a.level === "yes" ? "good" : "warn"}>
-                      {a.level === "yes" ? "Ready" : "Partial"}
+                      {a.level === "yes" ? "Full" : "Partial"}
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-muted">{a.why}</p>
@@ -103,9 +76,12 @@ export function VerdictCard({
       {env && (
         <div className="mt-5">
           <div className="mb-2 flex items-center justify-between text-xs text-muted">
-            <span>Honesty {env.data.honesty}</span>
-            <Link to="/honesty" className="text-accent hover:underline">
-              Full path
+            <span>
+              Honesty {env.data.honesty}
+              <span className="text-faint"> · written in the atlas</span>
+            </span>
+            <Link to="/stack" className="text-accent hover:underline">
+              See the door
             </Link>
           </div>
           <HonestyBar value={env.data.honesty} />
@@ -113,21 +89,9 @@ export function VerdictCard({
         </div>
       )}
 
-      {explain && (
-        <div className="mt-5 border-t border-line pt-4">
-          <Button variant="secondary" onClick={ask} disabled={busy}>
-            {busy ? "Asking Grok…" : "Explain with Grok"}
-          </Button>
-          <p className="mt-2 text-xs text-faint">
-            This one step leaves the device — it sends the verdict to xAI. Everything else in ALGM
-            stays local.
-          </p>
-          {err && <p className="mt-2 text-sm text-bad">{err}</p>}
-          {note && (
-            <p className="mt-3 text-sm leading-relaxed text-muted whitespace-pre-wrap">{note}</p>
-          )}
-        </div>
-      )}
+      <p className="mt-5 border-t border-line pt-4 text-xs text-faint">
+        Worked out on this computer from the atlas. Nothing was sent anywhere.
+      </p>
     </article>
   );
 }

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { RULES, RULES_LINE } from "@/lib/rules";
-import { cn } from "@/lib/utils";
+import { RULES, RULES_LINE } from "@/lib/rules.ts";
+import { cn } from "@/lib/utils.ts";
+import { panelClass } from "./ui/variants.ts";
 
 export function RulesLine({ className }: { className?: string }) {
   return (
@@ -23,18 +24,11 @@ export function RulesGrid({ compact }: { compact?: boolean }) {
       aria-label="The three rules"
     >
       {RULES.map((rule) => (
-        <article
-          key={rule.id}
-          className="rounded-2xl bg-surface p-4 shadow-[0_0_0_1px_var(--color-line)] sm:p-5"
-        >
-          <p className="font-mono text-[0.6875rem] tracking-[0.16em] text-faint">
-            {rule.numeral}
-          </p>
+        <article key={rule.id} className={panelClass}>
+          <p className="font-mono text-[0.6875rem] tracking-[0.16em] text-faint">{rule.numeral}</p>
           <h2 className="mt-2 font-display text-2xl tracking-tight">{rule.title}</h2>
           <p className="mt-2 text-sm font-medium text-fg">{rule.short}</p>
-          {!compact && (
-            <p className="mt-3 text-sm leading-relaxed text-muted">{rule.body}</p>
-          )}
+          {!compact && <p className="mt-3 text-sm leading-relaxed text-muted">{rule.body}</p>}
         </article>
       ))}
     </section>
