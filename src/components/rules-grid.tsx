@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { RULES, RULES_LINE } from "@/lib/rules.ts";
+import { Link } from "./link.tsx";
 import { cn } from "@/lib/utils.ts";
 import { panelClass } from "./ui/variants.ts";
 

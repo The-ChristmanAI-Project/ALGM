@@ -1,13 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { Link } from "@/components/link.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { getModel } from "@/lib/catalog.ts";
 import { LESSONS } from "@/lib/lessons.ts";
 import { useAlgm } from "@/lib/store.ts";
 
-export const Route = createFileRoute("/learn/")({ component: Learn });
-
-function Learn() {
+export function Learn() {
   const progress = useAlgm((s) => s.progress);
   const done = LESSONS.filter((l) => progress[l.slug] === "done").length;
 

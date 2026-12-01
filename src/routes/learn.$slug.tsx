@@ -1,16 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AppShell } from "@/components/app-shell.tsx";
+import { Link } from "@/components/link.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { buttonClass, panelClass } from "@/components/ui/variants.ts";
 import { getLesson, LESSONS } from "@/lib/lessons.ts";
 import { useAlgm } from "@/lib/store.ts";
 
-export const Route = createFileRoute("/learn/$slug")({ component: LessonPage });
-
-function LessonPage() {
-  const { slug } = Route.useParams();
+export function LessonPage({ slug }: { slug: string }) {
   const lesson = getLesson(slug);
   const mark = useAlgm((s) => s.markLesson);
   const status = useAlgm((s) => s.progress[slug]);

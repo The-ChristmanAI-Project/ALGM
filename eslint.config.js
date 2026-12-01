@@ -6,7 +6,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "src/routeTree.gen.ts"] },
+  { ignores: ["dist/**", "node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -28,11 +28,6 @@ export default tseslint.config(
       eqeqeq: ["error", "always"],
       "no-console": "error",
     },
-  },
-  {
-    // Route files export `Route` alongside their component; that is how file routing works.
-    files: ["src/routes/**/*.tsx"],
-    rules: { "react-refresh/only-export-components": "off" },
   },
   prettier,
 );

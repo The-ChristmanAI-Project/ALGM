@@ -1,52 +1,49 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Compass,
-  Layers,
-  LayoutGrid,
-  MoreHorizontal,
-  Radar,
-  Scale,
-  Shield,
-  type LucideIcon,
-} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "@/lib/navigation.ts";
 import { heldCount, useAlgm } from "@/lib/store.ts";
 import { cn } from "@/lib/utils.ts";
+import {
+  BookIcon,
+  CompassIcon,
+  GridIcon,
+  LayersIcon,
+  MoreIcon,
+  RadarIcon,
+  ScaleIcon,
+  ShieldIcon,
+  type Icon,
+} from "./icons.tsx";
+import { Link } from "./link.tsx";
 import { AlgmMark } from "./marks.tsx";
 import { RulesLine } from "./rules-grid.tsx";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet.tsx";
+import { Sheet } from "./ui/sheet.tsx";
 import { buttonClass } from "./ui/variants.ts";
 
 type NavItem = {
   to: "/" | "/advisor" | "/honesty" | "/learn" | "/rules" | "/stack" | "/watch";
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
 };
 
 const PRIMARY: NavItem[] = [
-  { to: "/", label: "Command", icon: LayoutGrid },
-  { to: "/advisor", label: "Advisor", icon: Compass },
-  { to: "/honesty", label: "Honesty", icon: Shield },
-  { to: "/learn", label: "Learn", icon: BookOpen },
+  { to: "/", label: "Command", icon: GridIcon },
+  { to: "/advisor", label: "Advisor", icon: CompassIcon },
+  { to: "/honesty", label: "Honesty", icon: ShieldIcon },
+  { to: "/learn", label: "Learn", icon: BookIcon },
 ];
 
 const MORE: NavItem[] = [
-  { to: "/rules", label: "Rules", icon: Scale },
-  { to: "/stack", label: "Stack", icon: Layers },
-  { to: "/watch", label: "Watch", icon: Radar },
+  { to: "/rules", label: "Rules", icon: ScaleIcon },
+  { to: "/stack", label: "Stack", icon: LayersIcon },
+  { to: "/watch", label: "Watch", icon: RadarIcon },
 ];
-
-function usePath(): string {
-  return useRouterState({ select: (s) => s.location.pathname });
-}
 
 function isActive(path: string, to: string): boolean {
   return to === "/" ? path === "/" : path === to || path.startsWith(`${to}/`);
 }
 
 function NavLink({ item, rail }: { item: NavItem; rail?: boolean }) {
-  const path = usePath();
+  const path = usePathname();
   const active = isActive(path, item.to);
   const Icon = item.icon;
   return (
@@ -90,7 +87,7 @@ function ClearDevice({ className }: { className?: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const held = useAlgm((s) => heldCount(s.watch));
   const [menu, setMenu] = useState(false);
-  const path = usePath();
+  const path = usePathname();
 
   useEffect(() => {
     setMenu(false);
@@ -160,38 +157,36 @@ export function AppShell({ children }: { children: ReactNode }) {
         {PRIMARY.map((item) => (
           <NavLink key={item.to} item={item} />
         ))}
-        <Sheet open={menu} onOpenChange={setMenu}>
-          <SheetTrigger asChild>
-            <button
-              type="button"
-              className="flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs tracking-wide text-muted"
-            >
-              <MoreHorizontal className="size-4" aria-hidden="true" />
-              More
-            </button>
-          </SheetTrigger>
-          <SheetContent>
-            <SheetTitle className="pr-10">More</SheetTitle>
-            <div className="mt-4 grid gap-2">
-              {MORE.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="flex h-12 items-center gap-3 rounded-xl bg-raised px-4 text-sm"
-                  >
-                    <Icon className="size-4 text-accent" aria-hidden="true" />
-                    {item.label}
-                    {item.to === "/watch" && held > 0 && (
-                      <span className="ml-auto text-warn tabular-nums">{held} held</span>
-                    )}
-                  </Link>
-                );
-              })}
-              <ClearDevice className="mt-2" />
-            </div>
-          </SheetContent>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={menu}
+          onClick={() => setMenu(true)}
+          className="flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs tracking-wide text-muted"
+        >
+          <MoreIcon className="size-4" aria-hidden="true" />
+          More
+        </button>
+        <Sheet open={menu} onOpenChange={setMenu} title="More">
+          <div className="mt-4 grid gap-2">
+            {MORE.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="flex h-12 items-center gap-3 rounded-xl bg-raised px-4 text-sm"
+                >
+                  <Icon className="size-4 text-accent" aria-hidden="true" />
+                  {item.label}
+                  {item.to === "/watch" && held > 0 && (
+                    <span className="ml-auto text-warn tabular-nums">{held} held</span>
+                  )}
+                </Link>
+              );
+            })}
+            <ClearDevice className="mt-2" />
+          </div>
         </Sheet>
       </nav>
     </div>

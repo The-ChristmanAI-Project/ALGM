@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -8,8 +7,6 @@ import { panelClass, type Tone } from "@/components/ui/variants.ts";
 import { heldCount, useAlgm } from "@/lib/store.ts";
 import type { WatchFinding, WatchItem, WatchStatus } from "@/lib/types.ts";
 import { formatBytes, timeAgo } from "@/lib/utils.ts";
-
-export const Route = createFileRoute("/watch")({ component: Watch });
 
 const STATUS: Record<WatchStatus, { label: string; tone: Tone }> = {
   held: { label: "Held, unread", tone: "warn" },
@@ -24,7 +21,7 @@ const FINDING: Record<WatchFinding, Tone> = {
   "no-contradiction": "good",
 };
 
-function Watch() {
+export function Watch() {
   const items = useAlgm((s) => s.watch);
   const hold = useAlgm((s) => s.holdPaste);
   const [paste, setPaste] = useState("");

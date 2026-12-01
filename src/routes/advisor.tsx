@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AppShell, PageHeader } from "@/components/app-shell.tsx";
 import { VerdictCard } from "@/components/verdict-card.tsx";
@@ -7,17 +6,10 @@ import { Textarea } from "@/components/ui/field.tsx";
 import { panelClass } from "@/components/ui/variants.ts";
 import { adviseStructured } from "@/lib/advisor.ts";
 import { CAPABILITIES, CAPABILITY_IDS, MODELS, getModel } from "@/lib/catalog.ts";
+import { useSearchParam } from "@/lib/navigation.ts";
 import { useAlgm } from "@/lib/store.ts";
 import type { CapabilityId } from "@/lib/types.ts";
 import { cn } from "@/lib/utils.ts";
-
-type Search = { q?: string };
-
-export const Route = createFileRoute("/advisor")({
-  validateSearch: (s: Record<string, unknown>): Search =>
-    typeof s.q === "string" && s.q.trim() ? { q: s.q } : {},
-  component: Advisor,
-});
 
 const EXAMPLES = [
   "swarm with Claude",
@@ -29,8 +21,10 @@ const EXAMPLES = [
 
 const FIRST = MODELS[0];
 
-function Advisor() {
-  const { q: incoming } = Route.useSearch();
+export function Advisor() {
+  // A question handed over in the address, as /advisor?q=…; a blank one is no question.
+  const q = useSearchParam("q");
+  const incoming = q?.trim() ? q : undefined;
   const ask = useAlgm((s) => s.ask);
   const remember = useAlgm((s) => s.remember);
   const verdicts = useAlgm((s) => s.verdicts);

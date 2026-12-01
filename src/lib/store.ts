@@ -1,5 +1,4 @@
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { makeShelf, useShelf } from "./shelf.ts";
 import { advise } from "./advisor.ts";
 import { fetchHonestySessions } from "./honesty-local.ts";
 import type { HonestyFeed, HonestySession, Verdict, WatchItem } from "./types.ts";
@@ -43,57 +42,61 @@ function fresh() {
   };
 }
 
-export const useAlgm = create<AlgmState>()(
-  persist(
-    (set) => ({
-      ...fresh(),
+const algm = makeShelf<AlgmState>(
+  (set) => ({
+    ...fresh(),
 
-      ask: (query) => {
-        const v = advise(query);
-        set((s) => ({ verdicts: [v, ...s.verdicts].slice(0, KEEP), lastVerdictId: v.id }));
-        return v;
-      },
-
-      remember: (v) =>
-        set((s) => ({
-          verdicts: [v, ...s.verdicts.filter((x) => x.id !== v.id)].slice(0, KEEP),
-          lastVerdictId: v.id,
-        })),
-
-      holdPaste: async (text) => {
-        const item = await holdPaste(text);
-        if (item) set((s) => ({ watch: [item, ...s.watch] }));
-        return item;
-      },
-
-      openPaste: (id) => set((s) => ({ watch: openWatchItem(s.watch, id) })),
-
-      resolvePaste: (id, status) => set((s) => ({ watch: resolveWatchItem(s.watch, id, status) })),
-
-      refreshSessions: async () => {
-        const { feed, sessions } = await fetchHonestySessions();
-        set({ feed, sessions });
-      },
-
-      markLesson: (slug, mark) =>
-        set((s) =>
-          s.progress[slug] === "done" ? {} : { progress: { ...s.progress, [slug]: mark } },
-        ),
-
-      clearDevice: () => set((s) => ({ ...fresh(), feed: s.feed, sessions: s.sessions })),
-    }),
-    {
-      name: "algm-v4",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({
-        verdicts: s.verdicts,
-        lastVerdictId: s.lastVerdictId,
-        watch: s.watch,
-        progress: s.progress,
-      }),
+    ask: (query) => {
+      const v = advise(query);
+      set((s) => ({ verdicts: [v, ...s.verdicts].slice(0, KEEP), lastVerdictId: v.id }));
+      return v;
     },
-  ),
+
+    remember: (v) =>
+      set((s) => ({
+        verdicts: [v, ...s.verdicts.filter((x) => x.id !== v.id)].slice(0, KEEP),
+        lastVerdictId: v.id,
+      })),
+
+    holdPaste: async (text) => {
+      const item = await holdPaste(text);
+      if (item) set((s) => ({ watch: [item, ...s.watch] }));
+      return item;
+    },
+
+    openPaste: (id) => set((s) => ({ watch: openWatchItem(s.watch, id) })),
+
+    resolvePaste: (id, status) => set((s) => ({ watch: resolveWatchItem(s.watch, id, status) })),
+
+    refreshSessions: async () => {
+      const { feed, sessions } = await fetchHonestySessions();
+      set({ feed, sessions });
+    },
+
+    markLesson: (slug, mark) =>
+      set((s) =>
+        s.progress[slug] === "done" ? {} : { progress: { ...s.progress, [slug]: mark } },
+      ),
+
+    clearDevice: () => set((s) => ({ ...fresh(), feed: s.feed, sessions: s.sessions })),
+  }),
+  {
+    // The same name and version as before, so what a browser already saved carries over.
+    name: "algm-v4",
+    version: 0,
+    keep: (s) => ({
+      verdicts: s.verdicts,
+      lastVerdictId: s.lastVerdictId,
+      watch: s.watch,
+      progress: s.progress,
+    }),
+  },
 );
+
+/** Reads one thing from ALGM's state, and redraws the component when it changes. */
+export function useAlgm<U>(pick: (state: AlgmState) => U): U {
+  return useShelf(algm, pick);
+}
 
 /** Pastes still waiting to be opened. */
 export function heldCount(watch: WatchItem[]): number {
