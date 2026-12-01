@@ -1,16 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  HONESTY_LOCAL_URL,
   atlasModelFor,
   fetchHonestySessions,
   observedKind,
   sessionFromRow,
   sessionsFromRows,
-  type HonestyRow,
+  versionIn,
 } from "../honesty-local.ts";
+import type { HonestyRow } from "../types.ts";
 
-const NOW = Date.UTC(2026, 8, 18, 18, 0, 0);
+const NOW = Date.UTC(2026, 11, 1, 14, 0, 0);
 
+/** A row in the shape honesty.py model_row() writes. */
 function row(over: Partial<HonestyRow>): HonestyRow {
   return {
     id: "x",
@@ -27,114 +30,259 @@ function row(over: Partial<HonestyRow>): HonestyRow {
   };
 }
 
-test("a local llama seen by Honesty Local matches the atlas local door with no drift", () => {
-  const s = sessionFromRow(row({ id: "llama3.3:70b", name: "llama3.3:70b" }), NOW);
-  assert.equal(s.modelId, "llama-70b-local");
-  assert.equal(s.envId, "ollama");
-  assert.equal(s.drift, false);
-  assert.equal(s.scored, true);
-  assert.deepEqual(s.observedPath[0], "This device");
-  assert.ok(s.observedPath.at(-1)?.includes("on this computer"));
+const anthropic = (id: string, over: Partial<HonestyRow> = {}) =>
+  row({
+    id,
+    name: id,
+    provider: "Anthropic",
+    where: "datacenter",
+    source: "wire+config",
+    host: "api.anthropic.com",
+    via: "Claude",
+    ...over,
+  });
+
+test("ALGM reads Honesty Local where honesty.py serves it: 127.0.0.1:8787", () => {
+  assert.equal(HONESTY_LOCAL_URL, "http://127.0.0.1:8787");
 });
 
-test("a llama served from a datacenter is drift: the atlas door is local, the wire is not", () => {
+test("versions are read the way vendors write them, and a date is not a version", () => {
+  assert.equal(versionIn("claude-opus-4-5", "opus"), "4.5");
+  assert.equal(versionIn("claude-opus-4-20250514", "opus"), "4");
+  assert.equal(versionIn("claude-opus-5-5", "opus"), "5.5");
+  assert.equal(versionIn("claude-sonnet-4-5-20250929", "sonnet"), "4.5");
+  assert.equal(versionIn("gemini-2.5-pro", "gemini"), "2.5");
+  assert.equal(versionIn("llama3.3:70b", "llama"), "3.3");
+  assert.equal(versionIn("deepseek-v3", "deepseek"), "3");
+  assert.equal(versionIn("anthropic-live", "opus"), undefined);
+});
+
+test("an atlas model is named only when it is that exact model, version included", () => {
+  assert.equal(atlasModelFor(anthropic("claude-opus-4-20250514")), "claude-opus-4");
+  assert.equal(atlasModelFor(anthropic("claude-sonnet-4-20250514")), "claude-sonnet-4");
+  for (const id of [
+    "claude-opus-4-5",
+    "claude-opus-5-5",
+    "claude-sonnet-4-5",
+    "claude-sonnet-5",
+    "claude-fable-5-2",
+  ]) {
+    assert.equal(atlasModelFor(anthropic(id)), undefined, `${id} was claimed as an atlas model`);
+  }
+  assert.equal(
+    atlasModelFor(row({ id: "gpt-5", name: "gpt-5", provider: "OpenAI", where: "datacenter" })),
+    "gpt-5",
+  );
+  assert.equal(
+    atlasModelFor(
+      row({ id: "gpt-5-mini", name: "gpt-5-mini", provider: "OpenAI", where: "datacenter" }),
+    ),
+    undefined,
+  );
+  assert.equal(
+    atlasModelFor(row({ id: "gpt-5.1", name: "gpt-5.1", provider: "OpenAI", where: "datacenter" })),
+    undefined,
+  );
+  assert.equal(
+    atlasModelFor(
+      row({
+        id: "gemini-2.5-pro",
+        name: "gemini-2.5-pro",
+        provider: "Google",
+        where: "datacenter",
+      }),
+    ),
+    "gemini-2.5",
+  );
+  assert.equal(
+    atlasModelFor(
+      row({
+        id: "gemini-2.5-flash",
+        name: "gemini-2.5-flash",
+        provider: "Google",
+        where: "datacenter",
+      }),
+    ),
+    undefined,
+  );
+  assert.equal(atlasModelFor(row({ id: "llama3.3:70b", name: "llama3.3:70b" })), "llama-70b-local");
+  assert.equal(atlasModelFor(row({ id: "llama3.1:8b", name: "llama3.1:8b" })), undefined);
+  assert.equal(atlasModelFor(row({ id: "qwen2.5:72b", name: "qwen2.5:72b" })), "qwen-local");
+  assert.equal(atlasModelFor(row({ id: "qwen2.5:7b", name: "qwen2.5:7b" })), undefined);
+});
+
+test("an Opus 5.5 session is shown as Opus 5.5, never as Opus 4", () => {
+  const s = sessionFromRow(anthropic("claude-opus-5-5"), NOW);
+  assert.equal(s.observed, "claude-opus-5-5");
+  assert.equal(s.atlasModelId, undefined);
+  assert.equal(s.door?.envId, "claude-api", "the door it came through is still known");
+  assert.equal(s.scored, true);
+  assert.match(s.note, /named claude-opus-5-5/);
+  assert.match(s.note, /no entry for that model/);
+  assert.doesNotMatch(s.note, /not which model/, "Honesty Local did name the model");
+});
+
+test("a consumer website host is the web door even when the program that reached it is not named", () => {
+  // honesty.py wire_row can report claude.ai with no via when the browser process name is not recognised.
+  assert.equal(observedKind(row({ where: "datacenter", via: null, host: "claude.ai" })), "web");
+  assert.equal(
+    observedKind(row({ where: "datacenter", via: null, host: "ws.chatgpt.com" })),
+    "web",
+  );
+  assert.equal(
+    observedKind(row({ where: "datacenter", via: null, host: "api.anthropic.com" })),
+    "api",
+  );
   const s = sessionFromRow(
-    row({ id: "llama3.3:70b:cloud", name: "llama3.3:70b:cloud", where: "datacenter", host: "ollama.com" }),
+    row({
+      id: "anthropic-live",
+      name: "Anthropic live session",
+      provider: "Anthropic",
+      where: "datacenter",
+      source: "wire",
+      host: "claude.ai",
+      via: null,
+    }),
     NOW,
   );
-  assert.equal(s.modelId, "llama-70b-local");
+  assert.equal(s.door?.envId, "claude-web");
+});
+
+test("a vendor-only row names no model, but the door still scores", () => {
+  const s = sessionFromRow(
+    row({
+      id: "anthropic-live",
+      name: "Anthropic live session",
+      provider: "Anthropic",
+      where: "datacenter",
+      source: "wire",
+      host: "claude.ai",
+      via: "Chrome",
+    }),
+    NOW,
+  );
+  assert.equal(s.atlasModelId, undefined);
+  assert.equal(s.door?.envId, "claude-web");
+  assert.equal(s.scored, true);
+  assert.equal(s.drift, false);
+  assert.match(s.note, /but not which model/);
+});
+
+test("an exact local model on this computer matches its local door with no drift", () => {
+  const s = sessionFromRow(row({ id: "llama3.3:70b", name: "llama3.3:70b" }), NOW);
+  assert.equal(s.atlasModelId, "llama-70b-local");
+  assert.equal(s.door?.envId, "ollama");
+  assert.equal(s.drift, false);
+  assert.deepEqual(s.observedPath[0], "This device");
+  assert.match(s.observedPath.at(-1) ?? "", /on this computer/);
+});
+
+test("a local model served from a datacenter is drift: the atlas door is local, the path is not", () => {
+  const s = sessionFromRow(
+    row({
+      id: "llama3.3:70b:cloud",
+      name: "llama3.3:70b:cloud",
+      where: "datacenter",
+      host: "ollama.com",
+    }),
+    NOW,
+  );
+  assert.equal(s.atlasModelId, "llama-70b-local");
   assert.equal(s.drift, true);
   assert.match(s.note, /do not agree/);
 });
 
-test("a Sonnet session through the Claude app maps to the API door", () => {
+test("a local model the atlas does not carry is shown by its own name, scored only for the door", () => {
+  const s = sessionFromRow(row({ id: "llama3.1:8b", name: "llama3.1:8b" }), NOW);
+  assert.equal(s.observed, "llama3.1:8b");
+  assert.equal(s.atlasModelId, undefined);
+  assert.equal(s.door?.envId, "ollama");
+  assert.equal(s.drift, false);
+});
+
+test("a browser path is a web door; a Bedrock or Vertex host is an enterprise door", () => {
+  assert.equal(observedKind(row({ where: "datacenter", via: "Chrome", host: "claude.ai" })), "web");
+  assert.equal(
+    observedKind(
+      row({ where: "datacenter", via: "Cursor", host: "bedrock-runtime.us-east-1.amazonaws.com" }),
+    ),
+    "enterprise",
+  );
+  assert.equal(
+    observedKind(
+      row({ where: "datacenter", via: "Claude", host: "us-east5-aiplatform.googleapis.com" }),
+    ),
+    "enterprise",
+  );
+  assert.equal(
+    observedKind(row({ where: "datacenter", via: "Cursor", host: "api.openai.com" })),
+    "api",
+  );
+  assert.equal(observedKind(row({ where: "local" })), "local");
+  const s = sessionFromRow(
+    anthropic("claude-opus-4", { via: "Cursor", host: "bedrock-runtime.us-east-1.amazonaws.com" }),
+    NOW,
+  );
+  assert.equal(s.door?.envId, "claude-bedrock");
+  assert.equal(s.drift, false);
+});
+
+test("a vendor the atlas has no door for is shown unscored, with no invented number", () => {
   const s = sessionFromRow(
     row({
-      id: "claude-sonnet-4-20250514",
-      name: "claude-sonnet-4-20250514",
-      provider: "Anthropic",
+      id: "openrouter-live",
+      name: "OpenRouter live session",
+      provider: "OpenRouter",
       where: "datacenter",
-      source: "session",
-      host: null,
-      via: "Claude",
+      source: "wire",
+      host: "openrouter.ai",
+      via: "Chrome",
     }),
     NOW,
   );
-  assert.equal(s.modelId, "claude-sonnet-4");
-  assert.equal(s.envId, "sonnet-api");
-  assert.equal(s.drift, false);
-  assert.equal(s.claimedOrigin, "AWS us-east-1 / us-west-2");
-});
-
-test("a browser session to Anthropic is a web door; a Bedrock host is an enterprise door", () => {
-  assert.equal(observedKind(row({ where: "datacenter", via: "Chrome", host: "claude.ai" })), "web");
-  assert.equal(
-    observedKind(row({ where: "datacenter", via: "Cursor", host: "bedrock-runtime.us-east-1.amazonaws.com" })),
-    "enterprise",
-  );
-  const s = sessionFromRow(
-    row({ id: "claude-opus-4", name: "claude-opus-4", provider: "Anthropic", where: "datacenter", via: "Cursor", host: "bedrock-runtime.us-east-1.amazonaws.com" }),
-    NOW,
-  );
-  assert.equal(s.envId, "claude-bedrock");
-  assert.equal(s.drift, false);
-});
-
-test("a vendor row names no model, so no model is claimed — but the door still scores", () => {
-  const s = sessionFromRow(
-    row({ id: "anthropic-live", name: "Anthropic live session", provider: "Anthropic", where: "datacenter", source: "wire", host: "api.anthropic.com", via: "Chrome" }),
-    NOW,
-  );
-  // The wire probe sees the vendor and the way in, never which model answers.
-  assert.equal(atlasModelFor(row({ id: "anthropic-live", name: "Anthropic live session", provider: "Anthropic" })), undefined);
-  // The door is knowable even when the model is not, and the door is what
-  // carries the retention and routing story — so it is scored, and the note
-  // says outright that the model was not identified.
-  assert.equal(s.scored, true);
-  assert.ok(s.honesty > 0);
-  assert.equal(s.drift, false);
-  assert.match(s.note, /not which model is answering/);
-});
-
-test("a vendor the atlas has never heard of stays unscored, with no invented number", () => {
-  const s = sessionFromRow(
-    row({ id: "acme-live", name: "Acme live session", provider: "Acme", where: "datacenter", source: "wire", via: "Chrome" }),
-    NOW,
-  );
+  assert.equal(s.observed, "OpenRouter live session");
   assert.equal(s.scored, false);
   assert.equal(s.honesty, 0);
   assert.equal(s.drift, false);
+  assert.equal(s.door, undefined);
   assert.equal(s.claimedOrigin, "Not in the atlas");
-  assert.match(s.note, /no entry/);
+  assert.match(s.note, /no door for it/);
 });
 
-test("only in-use and configured rows become sessions; reachable catalog rows do not", () => {
+test("only rows in use or configured become sessions, newest first; malformed rows are dropped", () => {
   const out = sessionsFromRows(
     [
-      row({ id: "llama3.3:70b", name: "llama3.3:70b", status: "in_use" }),
+      row({
+        id: "llama3.3:70b",
+        name: "llama3.3:70b",
+        status: "in_use",
+        at: new Date(NOW - 120_000).toISOString(),
+      }),
       row({ id: "qwen2.5:72b", name: "qwen2.5:72b", status: "reachable" }),
-      row({ id: "mistral-large-latest", name: "mistral-large-latest", provider: "Mistral", where: "datacenter", status: "configured", via: "Continue" }),
+      row({
+        id: "mistral-large-latest",
+        name: "mistral-large-latest",
+        provider: "Mistral",
+        where: "datacenter",
+        status: "configured",
+        via: "Continue",
+        at: new Date(NOW - 10_000).toISOString(),
+      }),
       "garbage",
       null,
+      { id: 7 },
     ],
     NOW,
   );
   assert.deepEqual(
-    out.map((s) => s.modelId),
-    ["llama-70b-local", "mistral-large"],
+    out.map((s) => s.observed),
+    ["mistral-large-latest", "llama3.3:70b"],
   );
+  assert.equal(sessionsFromRows("not a list", NOW).length, 0);
 });
 
-test("an unreachable watcher is reported as offline with zero sessions, never as data", async () => {
+test("an unreachable watcher is reported offline, never as data", async () => {
   const { feed, sessions } = await fetchHonestySessions("http://127.0.0.1:1");
   assert.equal(feed.state, "offline");
   assert.equal(sessions.length, 0);
-});
-
-test("nothing in the honesty module ships seeded sessions or seeded investigations", async () => {
-  const mod = await import("../honesty-local.ts");
-  const inv = await import("../investigations.ts");
-  for (const name of Object.keys({ ...mod, ...inv })) {
-    assert.ok(!/seed|demo|template/i.test(name), `${name} looks like seeded data`);
-  }
 });

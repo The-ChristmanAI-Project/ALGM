@@ -1,118 +1,101 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import { advise } from "./advisor";
-import { fetchHonestySessions, type HonestyFeed } from "./honesty-local";
-import { parseUpload } from "./investigations";
-import type { HonestySession, Investigation, Payload, Verdict } from "./types";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { advise } from "./advisor.ts";
+import { fetchHonestySessions } from "./honesty-local.ts";
+import type { HonestyFeed, HonestySession, Verdict, WatchItem } from "./types.ts";
+import { holdPaste, openWatchItem, resolveWatchItem } from "./watch.ts";
+
+/**
+ * Everything ALGM keeps lives in this browser's local storage on this computer.
+ * Sessions from Honesty Local are never stored: they are read fresh each time.
+ */
+
+type LessonMark = "started" | "done";
 
 type AlgmState = {
-  hydrated: boolean;
   verdicts: Verdict[];
-  lastVerdictId?: string;
-  investigations: Investigation[];
-  payloads: Record<string, Payload>;
-  /** Observed by Honesty Local on this computer. Never persisted, never seeded. */
+  lastVerdictId: string | undefined;
+  watch: WatchItem[];
+  progress: Record<string, LessonMark>;
   sessions: HonestySession[];
   feed: HonestyFeed;
-  progress: Record<string, "started" | "done">;
-  runAdvise: (query: string) => Verdict;
-  rememberVerdict: (v: Verdict) => void;
-  inspect: (id: string) => Payload | undefined;
-  resolveInv: (id: string, status: "cleared" | "quarantined") => void;
-  ingestUpload: (text: string) => Investigation;
+
+  ask: (query: string) => Verdict;
+  remember: (v: Verdict) => void;
+  holdPaste: (text: string) => Promise<WatchItem | undefined>;
+  openPaste: (id: string) => void;
+  resolvePaste: (id: string, status: "cleared" | "quarantined") => void;
   refreshSessions: () => Promise<void>;
-  markLesson: (slug: string, status: "started" | "done") => void;
+  markLesson: (slug: string, mark: LessonMark) => void;
   clearDevice: () => void;
 };
 
-function empty() {
+const KEEP = 24;
+
+function fresh() {
   return {
     verdicts: [] as Verdict[],
     lastVerdictId: undefined as string | undefined,
-    investigations: [] as Investigation[],
-    payloads: {} as Record<string, Payload>,
+    watch: [] as WatchItem[],
+    progress: {} as Record<string, LessonMark>,
     sessions: [] as HonestySession[],
     feed: { state: "idle" } as HonestyFeed,
-    progress: {} as Record<string, "started" | "done">,
   };
 }
 
 export const useAlgm = create<AlgmState>()(
   persist(
-    (set, get) => ({
-      hydrated: false,
-      ...empty(),
-      runAdvise: (query) => {
+    (set) => ({
+      ...fresh(),
+
+      ask: (query) => {
         const v = advise(query);
-        set((s) => ({
-          verdicts: [v, ...s.verdicts].slice(0, 24),
-          lastVerdictId: v.id,
-        }));
+        set((s) => ({ verdicts: [v, ...s.verdicts].slice(0, KEEP), lastVerdictId: v.id }));
         return v;
       },
-      rememberVerdict: (v) =>
+
+      remember: (v) =>
         set((s) => ({
-          verdicts: [v, ...s.verdicts.filter((x) => x.id !== v.id)].slice(0, 24),
+          verdicts: [v, ...s.verdicts.filter((x) => x.id !== v.id)].slice(0, KEEP),
           lastVerdictId: v.id,
         })),
-      // The payload was stored when the item was ingested. Inspecting reveals
-      // it; it does not fetch, wait, or invent one.
-      inspect: (id) => {
-        const payload = get().payloads[id];
-        set((s) => ({
-          investigations: s.investigations.map((i) =>
-            i.id === id ? { ...i, status: payload ? "inspected" : "held" } : i,
-          ),
-        }));
-        return payload;
+
+      holdPaste: async (text) => {
+        const item = await holdPaste(text);
+        if (item) set((s) => ({ watch: [item, ...s.watch] }));
+        return item;
       },
-      resolveInv: (id, status) =>
-        set((s) => ({
-          investigations: s.investigations.map((i) =>
-            i.id === id ? { ...i, status } : i,
-          ),
-        })),
-      ingestUpload: (text) => {
-        const parsed = parseUpload(text);
-        const inv: Investigation = {
-          id: crypto.randomUUID(),
-          title: parsed.title,
-          source: "Manual upload",
-          kind: "upload",
-          failedAt: Date.now(),
-          bytesHeld: new TextEncoder().encode(text).length,
-          status: parsed.ok ? "inspected" : "held",
-          stage: parsed.ok ? "note.accepted" : "lazyload.held",
-        };
-        set((s) => ({
-          investigations: [inv, ...s.investigations],
-          payloads: parsed.payload
-            ? { ...s.payloads, [inv.id]: parsed.payload }
-            : s.payloads,
-        }));
-        return inv;
-      },
+
+      openPaste: (id) => set((s) => ({ watch: openWatchItem(s.watch, id) })),
+
+      resolvePaste: (id, status) => set((s) => ({ watch: resolveWatchItem(s.watch, id, status) })),
+
       refreshSessions: async () => {
         const { feed, sessions } = await fetchHonestySessions();
         set({ feed, sessions });
       },
-      markLesson: (slug, status) =>
-        set((s) => ({ progress: { ...s.progress, [slug]: status } })),
-      clearDevice: () => set({ ...empty(), hydrated: true }),
+
+      markLesson: (slug, mark) =>
+        set((s) =>
+          s.progress[slug] === "done" ? {} : { progress: { ...s.progress, [slug]: mark } },
+        ),
+
+      clearDevice: () => set((s) => ({ ...fresh(), feed: s.feed, sessions: s.sessions })),
     }),
     {
-      name: "algm-v3",
-      skipHydration: true,
+      name: "algm-v4",
+      storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         verdicts: s.verdicts,
         lastVerdictId: s.lastVerdictId,
-        investigations: s.investigations,
-        payloads: s.payloads,
+        watch: s.watch,
         progress: s.progress,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (state) state.hydrated = true;
-      },
     },
   ),
 );
+
+/** Pastes still waiting to be opened. */
+export function heldCount(watch: WatchItem[]): number {
+  return watch.filter((w) => w.status === "held").length;
+}

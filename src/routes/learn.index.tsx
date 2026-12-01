@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AppShell, PageHeader } from "@/components/app-shell";
-import { Badge } from "@/components/ui/badge";
-import { getModel } from "@/lib/catalog";
-import { LESSONS } from "@/lib/lessons";
-import { useAlgm } from "@/lib/store";
+import { AppShell, PageHeader } from "@/components/app-shell.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
+import { getModel } from "@/lib/catalog.ts";
+import { LESSONS } from "@/lib/lessons.ts";
+import { useAlgm } from "@/lib/store.ts";
 
 export const Route = createFileRoute("/learn/")({ component: Learn });
 
@@ -16,10 +16,10 @@ function Learn() {
       <PageHeader
         kicker="Learn"
         title="Get more out of the stack. Leak less while you do it."
-        lede="Short briefings against every door in the atlas. ALGM is a teacher with a catalog — not a cop, not a VPN, not a gate."
+        lede="Short briefings on the doors in the atlas. ALGM is a teacher with a catalog: not a cop, not a VPN, not a gate."
         action={
           <p className="text-xs text-muted tabular-nums">
-            {done}/{LESSONS.length} complete
+            {done}/{LESSONS.length} read
           </p>
         }
       />
@@ -27,7 +27,6 @@ function Learn() {
       <div className="grid gap-3 sm:grid-cols-2">
         {LESSONS.map((lesson) => {
           const status = progress[lesson.slug];
-          const applies = lesson.applies;
           return (
             <Link
               key={lesson.slug}
@@ -45,7 +44,7 @@ function Learn() {
                 {lesson.title}
               </h2>
               <p className="mt-2 text-xs text-muted">
-                Applies to {applies.map((id) => getModel(id)?.short ?? id).join(", ")}
+                For {lesson.applies.map((id) => getModel(id)?.short ?? id).join(", ")}
               </p>
             </Link>
           );
