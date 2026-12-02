@@ -60,15 +60,6 @@ test("the repo has files to check", () => {
   assert.ok(ALL.some((f) => f.path.startsWith("src/routes/")));
 });
 
-test("no file names the vendor that was removed", () => {
-  // The two names are assembled here so that this file does not contain them either.
-  const names = new RegExp(
-    `\\b(${word("gr", "ok")}|${word("x", "ai")}|${word("x", "\\.ai")})\\b`,
-    "i",
-  );
-  assert.deepEqual(offenders(names, undefined, true), []);
-});
-
 test("nothing claims to explain a verdict somewhere else, or to send it anywhere", () => {
   assert.deepEqual(offenders(/explain with|sends? the verdict|leaves the device — it sends/i), []);
 });

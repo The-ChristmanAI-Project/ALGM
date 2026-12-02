@@ -10,8 +10,8 @@ ALGM runs on your computer and nowhere else. Nothing you type into it leaves the
 
 ALGM does not watch anything itself. HONESTY does the watching, through Honesty Local, and ALGM reads what Honesty Local reports.
 
-- ALGM asks Honesty Local at http://127.0.0.1:8787/api/models when it opens and again every 15 seconds. That is the only network call ALGM makes, and it never leaves the computer.
-- When HONESTY's browser tab extension is installed, Honesty Local reports what it sees in browser tabs too, and ALGM shows it the same way.
+- ALGM asks Honesty Local at http://127.0.0.1:8787/api/models, and /api/tabs for the AI sites its tab extension matched, when it opens and again every 15 seconds. Those are the only network calls ALGM makes, and they never leave the computer.
+- When HONESTY's browser tab extension is installed, Honesty Local reports which AI sites are open in browser tabs too. ALGM shows one as "Open in a tab" when nothing on the wire already covers that company. This is how Gemini shows: Google answers mail, search and Gemini from the same addresses, so the wire alone cannot tell Gemini apart.
 - When Honesty Local is not running, ALGM shows nothing as running and says so. Nothing is made up or filled in.
 - The side panel shows whether ALGM can see Honesty Local right now, on or off.
 
@@ -37,7 +37,7 @@ These are written into the app, not stored as settings, so nothing can switch th
 
 The guide is written by hand, in src/lib/catalog.ts. Inside the app and the code it is also called the atlas. It is not live. It does not fetch anyone's terms or model lists, and the app says so wherever it shows the guide. Check the current terms before you lean on an entry.
 
-It covers these models: Claude Opus 4, Claude Sonnet 4, GPT-5, Gemini 2.5 Pro, Mistral Large, DeepSeek V3, and two that run on the computer, Llama 3.3 70B and Qwen 2.5 72B. In all, the guide holds 8 models and 16 doors across 13 capabilities. A door is one way in to a model, such as a chat website, an API, an enterprise cloud, or a runtime on the computer.
+It covers these models: Claude Opus 4, Claude Sonnet 4, GPT-5, Gemini 2.5 Pro, Grok, Mistral Large, DeepSeek V3, two that run on the computer, Llama 3.3 70B and Qwen 2.5 72B, and Ollama itself, on the computer or on its cloud. In all, the guide holds 10 models and 20 doors across 13 capabilities. A door is one way in to a model, such as a chat website, an API, an enterprise cloud, or a runtime on the computer.
 
 Capabilities: multi-agent swarm, tool use, computer use, vision, image generation, video generation, voice, code execution, web search, long context, fine-tune, offline, on-device.
 

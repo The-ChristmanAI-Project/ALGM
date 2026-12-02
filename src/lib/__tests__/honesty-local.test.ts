@@ -7,6 +7,7 @@ import {
   observedKind,
   sessionFromRow,
   sessionsFromRows,
+  sessionsFromTabs,
   versionIn,
 } from "../honesty-local.ts";
 import type { HonestyRow } from "../types.ts";
@@ -301,4 +302,132 @@ test("a session says whether it is running now or only set up, and where it was 
   );
   assert.equal(setUp.inUse, false);
   assert.equal(setUp.place, "Ollama · on this computer");
+});
+
+test("an xAI session on grok.com is scored against the grok.com door", () => {
+  const s = sessionFromRow(
+    row({
+      id: "xai-live",
+      name: "xAI live session",
+      provider: "xAI",
+      where: "datacenter",
+      source: "wire",
+      host: "grok.com",
+      via: "Chrome",
+    }),
+    NOW,
+  );
+  assert.equal(s.door?.modelId, "grok");
+  assert.equal(s.door?.envId, "grok-web");
+  assert.equal(s.scored, true);
+  assert.equal(s.drift, false);
+  assert.equal(s.atlasModelId, undefined, "no Grok version is claimed");
+});
+
+test("the Ollama app reaching ollama.com with no cloud model answering reads as on this computer", () => {
+  const live = row({
+    id: "ollama-live",
+    name: "Ollama live session",
+    provider: "Ollama",
+    where: "datacenter",
+    source: "wire",
+    host: "ollama.com",
+    via: "Ollama",
+  });
+  const tagged = row({
+    id: "kimi-k2.6:cloud",
+    name: "kimi-k2.6:cloud",
+    where: "datacenter",
+    status: "reachable",
+    source: "ollama-tags",
+  });
+  const [s] = sessionsFromRows([live, tagged], NOW);
+  assert.ok(s);
+  assert.equal(s.door?.envId, "ollama-local");
+  assert.equal(s.scored, true);
+  assert.equal(s.place, "Ollama · on this computer");
+  assert.match(s.observedPath.at(-1) ?? "", /on this computer/);
+  assert.match(s.note, /nothing you typed went there/);
+});
+
+test("the same connection while a :cloud model is answering reads as Ollama's cloud", () => {
+  const live = row({
+    id: "ollama-live",
+    name: "Ollama live session",
+    provider: "Ollama",
+    where: "datacenter",
+    source: "wire",
+    host: "ollama.com",
+    via: "Ollama",
+  });
+  const answering = row({
+    id: "kimi-k2.6:cloud",
+    name: "kimi-k2.6:cloud",
+    where: "datacenter",
+    status: "in_use",
+    source: "ollama-ps",
+  });
+  const out = sessionsFromRows([live, answering], NOW);
+  assert.equal(out.length, 2);
+  for (const s of out) {
+    assert.equal(s.door?.envId, "ollama-cloud", `${s.observed} should be the cloud door`);
+    assert.equal(s.scored, true);
+  }
+});
+
+test("a model Ollama runs here that the atlas does not carry scores on Ollama's local door", () => {
+  const s = sessionFromRow(row({ id: "alphavox-aac:latest", name: "alphavox-aac:latest" }), NOW);
+  assert.equal(s.door?.envId, "ollama-local");
+  assert.equal(s.scored, true);
+  assert.equal(s.drift, false);
+});
+
+test("an AI site open in a tab shows when the wire does not already cover that company", () => {
+  const tabs = {
+    browser: "Chrome",
+    receivedAt: new Date(NOW - 30_000).toISOString(),
+    matched: [
+      { name: "Claude", provider: "Anthropic", host: "claude.ai", tabCount: 4 },
+      { name: "Gemini", provider: "Google", host: "gemini.google.com", tabCount: 1 },
+      { name: "Grok", provider: "xAI", host: "grok.com", tabCount: 1 },
+    ],
+    tabs: [{ host: "mail.google.com", url: "https://mail.google.com/" }],
+  };
+  const covered = sessionsFromRows(
+    [
+      anthropic("claude-opus-5-5"),
+      row({
+        id: "xai-live",
+        name: "xAI live session",
+        provider: "xAI",
+        where: "datacenter",
+        source: "wire",
+        host: "grok.com",
+        via: "Chrome",
+      }),
+    ],
+    NOW,
+  );
+  const out = sessionsFromTabs(tabs, covered, NOW);
+  assert.deepEqual(
+    out.map((s) => s.observed),
+    ["Gemini"],
+  );
+  const [g] = out;
+  assert.ok(g);
+  assert.equal(g.openTab, true);
+  assert.equal(g.door?.envId, "gemini-app");
+  assert.equal(g.place, "Chrome · gemini.google.com");
+  assert.match(g.note, /open in a tab in Chrome/);
+});
+
+test("a stale or missing tab snapshot adds nothing", () => {
+  const old = {
+    browser: "Chrome",
+    receivedAt: new Date(NOW - 10 * 60_000).toISOString(),
+    matched: [{ name: "Gemini", provider: "Google", host: "gemini.google.com", tabCount: 1 }],
+  };
+  assert.equal(sessionsFromTabs(old, [], NOW).length, 0);
+  assert.equal(sessionsFromTabs(null, [], NOW).length, 0);
+  assert.equal(sessionsFromTabs({ receivedAt: "nope", matched: [] }, [], NOW).length, 0);
 });

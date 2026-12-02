@@ -124,6 +124,8 @@ export type HonestySession = {
   inUse: boolean;
   /** Where Honesty Local saw it, in a person's words: the program and the site, when it named them. */
   place: string;
+  /** Seen as an AI site open in a browser tab by the Honesty tab watch, not on the wire. */
+  openTab?: boolean;
   /** The door's written honesty score. Meaningless when `scored` is false. */
   honesty: number;
   scored: boolean;

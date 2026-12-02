@@ -291,7 +291,7 @@ function FoundCard({ s }: { s: HonestySession }) {
         <div className="min-w-0">
           <h3 className="font-display text-lg leading-tight font-bold break-all">{s.observed}</h3>
           <p className="mt-0.5 text-[0.8125rem] text-muted">
-            {s.inUse ? "Running" : "Set up, not running"} · {s.place}
+            {s.openTab ? "Open in a tab" : s.inUse ? "Running" : "Set up, not running"} · {s.place}
           </p>
           <span
             className={cn(

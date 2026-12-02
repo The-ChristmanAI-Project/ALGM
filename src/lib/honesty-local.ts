@@ -4,7 +4,8 @@
  *
  * Honesty Local does the watching: running programs, live sockets to the
  * datacenters, Ollama and NIM on loopback, the model each app has selected.
- * It serves what it sees at GET http://127.0.0.1:8787/api/models.
+ * It serves what it sees at GET http://127.0.0.1:8787/api/models, and the AI sites
+ * its browser tab watch matched at /api/tabs.
  *
  * ALGM observes nothing itself. It reads that list and sets each row beside the
  * atlas. When Honesty Local is not running there are no sessions, and the pages
@@ -37,6 +38,7 @@ const WEB_HOSTS = [
   "bard.google.com",
   "chat.mistral.ai",
   "chat.deepseek.com",
+  "grok.com",
 ];
 const LOCAL_PROVIDERS = ["ollama", "lm studio", "nvidia nim"];
 
@@ -98,6 +100,7 @@ const HOSTED_DOOR_OWNER: Record<string, string> = {
   gemini: "gemini-2.5",
   mistral: "mistral-large",
   deepseek: "deepseek-v3",
+  xai: "grok",
 };
 
 const LOCAL_DOOR_OWNER: [string, string][] = [
@@ -108,6 +111,10 @@ const LOCAL_DOOR_OWNER: [string, string][] = [
 
 function isLocalProvider(row: HonestyRow): boolean {
   return LOCAL_PROVIDERS.includes((row.provider || "").toLowerCase());
+}
+
+function isOllama(row: HonestyRow): boolean {
+  return (row.provider || "").toLowerCase() === "ollama";
 }
 
 function rowText(row: HonestyRow): string {
@@ -125,9 +132,13 @@ export function atlasModelFor(row: HonestyRow): string | undefined {
 
 /** The atlas model whose doors this row's path goes through, when the model itself is not in the atlas. */
 function doorOwnerFor(row: HonestyRow): string | undefined {
+  // Ollama answering from ollama.com is Ollama's cloud, whatever family the model is.
+  if (isOllama(row) && row.where !== "local") return "ollama";
   if (isLocalProvider(row)) {
     const text = rowText(row);
-    return LOCAL_DOOR_OWNER.find(([family]) => text.includes(family))?.[1];
+    const family = LOCAL_DOOR_OWNER.find(([name]) => text.includes(name))?.[1];
+    // Any other model Ollama runs here goes through Ollama's own local door.
+    return family ?? (isOllama(row) ? "ollama" : undefined);
   }
   return HOSTED_DOOR_OWNER[(row.provider || "").toLowerCase()];
 }
@@ -279,14 +290,145 @@ function isRow(r: unknown): r is HonestyRow {
   );
 }
 
+/**
+ * A model Ollama is answering from ollama.com right now: a :cloud model Ollama lists as loaded.
+ * Honesty Local reports these from Ollama's own /api/ps, not from the wire.
+ */
+function ollamaCloudAnswering(rows: HonestyRow[]): boolean {
+  return rows.some(
+    (r) =>
+      isOllama(r) &&
+      r.status === "in_use" &&
+      r.where !== "local" &&
+      r.source !== "wire" &&
+      r.id.toLowerCase().includes(":cloud"),
+  );
+}
+
+/**
+ * The Ollama program itself holding a connection to ollama.com while no cloud model is answering.
+ * The Ollama app checks ollama.com for updates every hour and for the signed-in account. That
+ * connection carries no prompt: the models it runs here answer on this computer.
+ */
+export function ollamaAppSession(row: HonestyRow, now = Date.now()): HonestySession {
+  const env = getEnv("ollama", "ollama-local");
+  const host = row.host || "ollama.com";
+  return {
+    id: sessionId(row),
+    observed: row.name || row.id,
+    provider: row.provider,
+    observedPath: [
+      "This device",
+      `via ${row.via || "Ollama"}`,
+      `${row.provider} · on this computer`,
+    ],
+    inUse: row.status === "in_use",
+    place: `${row.via || "Ollama"} · on this computer`,
+    at: stamp(row.at, now),
+    door: { modelId: "ollama", envId: "ollama-local" },
+    claimedOrigin: env?.facility ?? "Ollama runtime on this computer",
+    honesty: env?.data.honesty ?? 0,
+    scored: Boolean(env),
+    drift: false,
+    note: `The Ollama app on this computer reached ${host}, but no cloud model was answering, so nothing you typed went there. Ollama checks ${host} for updates and your account on its own. Its models answer on this computer.`,
+  };
+}
+
 /** Rows in use or configured become sessions, newest first. Rows only reachable from a catalog do not. */
 export function sessionsFromRows(rows: unknown, now = Date.now()): HonestySession[] {
   if (!Array.isArray(rows)) return [];
-  return rows
-    .filter(isRow)
+  const all = rows.filter(isRow);
+  const cloud = ollamaCloudAnswering(all);
+  return all
     .filter((r) => r.status === "in_use" || r.status === "configured")
-    .map((r) => sessionFromRow(r, now))
+    .map((r) =>
+      isOllama(r) && r.source === "wire" && !cloud
+        ? ollamaAppSession(r, now)
+        : sessionFromRow(r, now),
+    )
     .sort((a, b) => b.at - a.at);
+}
+
+/** One AI site the Honesty tab watch matched in the browser, as honesty-extension sends it. */
+type TabMatch = { name: string; provider: string; host: string; tabCount: number };
+
+/** The tab watch reports every minute; a snapshot older than this is not "right now". */
+const TAB_FRESH_MS = 3 * 60_000;
+
+function isTabMatch(m: unknown): m is TabMatch {
+  if (!m || typeof m !== "object") return false;
+  const o = m as Record<string, unknown>;
+  return (
+    typeof o.name === "string" &&
+    typeof o.provider === "string" &&
+    typeof o.host === "string" &&
+    o.name !== "" &&
+    o.provider !== ""
+  );
+}
+
+/**
+ * AI sites open in the browser, from the Honesty tab watch (GET /api/tabs on Honesty Local).
+ *
+ * The wire alone cannot see Gemini: Google answers mail, search and Gemini from the same
+ * addresses, so a Chrome connection to Google proves nothing. The tab watch sees the site
+ * itself. Only the sites it matched are read here, never the other tabs.
+ *
+ * A site is added only when no session from the wire or a config already covers that company.
+ */
+export function sessionsFromTabs(
+  tabs: unknown,
+  covered: HonestySession[],
+  now = Date.now(),
+): HonestySession[] {
+  if (!tabs || typeof tabs !== "object") return [];
+  const o = tabs as Record<string, unknown>;
+  const received = typeof o.receivedAt === "string" ? Date.parse(o.receivedAt) : NaN;
+  if (!Number.isFinite(received) || now - received > TAB_FRESH_MS) return [];
+  if (!Array.isArray(o.matched)) return [];
+  const browser = typeof o.browser === "string" && o.browser !== "" ? o.browser : "the browser";
+  const have = new Set(covered.map((s) => s.provider.toLowerCase()));
+  const out: HonestySession[] = [];
+  for (const m of o.matched.filter(isTabMatch)) {
+    const provider = m.provider.toLowerCase();
+    if (have.has(provider)) continue;
+    have.add(provider);
+    const row: HonestyRow = {
+      id: `${provider}-tab`,
+      name: m.name,
+      provider: m.provider,
+      where: "datacenter",
+      role: "chat",
+      status: "in_use",
+      source: "tabs",
+      host: m.host,
+      via: browser,
+      at: new Date(received).toISOString(),
+    };
+    const s = sessionFromRow(row, now);
+    const tabsWord = m.tabCount > 1 ? `${m.tabCount} tabs` : "a tab";
+    out.push({
+      ...s,
+      openTab: true,
+      note: s.scored
+        ? `${m.name} is open in ${tabsWord} in ${browser} on ${m.host}. The tab watch names the site, not the model, so no model is named. The score is for the door.`
+        : `${m.name} is open in ${tabsWord} in ${browser} on ${m.host}. The atlas has no door for it, so there is nothing to compare and no score.`,
+    });
+  }
+  return out;
+}
+
+/** The tab watch's latest snapshot. An older Honesty Local without /api/tabs gives nothing. */
+async function fetchTabs(base: string): Promise<unknown> {
+  try {
+    const res = await fetch(`${base}/api/tabs`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Ask Honesty Local. Never throws: an unreachable watcher is a state to report, not a crash. */
@@ -306,6 +448,8 @@ export async function fetchHonestySessions(
       };
     }
     const data = (await res.json()) as { models?: unknown; last_scan?: unknown; machine?: unknown };
+    const sessions = sessionsFromRows(data.models, checkedAt);
+    const fromTabs = sessionsFromTabs(await fetchTabs(base), sessions, checkedAt);
     return {
       feed: {
         state: "ok",
@@ -313,7 +457,7 @@ export async function fetchHonestySessions(
         lastScan: typeof data.last_scan === "string" ? data.last_scan : null,
         machine: typeof data.machine === "string" ? data.machine : null,
       },
-      sessions: sessionsFromRows(data.models, checkedAt),
+      sessions: [...sessions, ...fromTabs].sort((a, b) => b.at - a.at),
     };
   } catch (err) {
     return {
