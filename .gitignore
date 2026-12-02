@@ -4,3 +4,10 @@ dist/
 .env.*
 *.log
 .DS_Store
+# What Honesty Local writes next to itself when ALGM starts it. It stays on the computer.
+honesty/honesty-local/honesty-ledger.json
+honesty/honesty-local/conductor-hook.json
+honesty/honesty-local/conductor-outbox.json
+honesty/honesty-local/squadron.local.json
+honesty/honesty-local/*.json.tmp
+__pycache__/

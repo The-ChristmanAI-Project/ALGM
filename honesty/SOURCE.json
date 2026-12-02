@@ -1,0 +1,15 @@
+{
+  "repo": "The-ChristmanAI-Project/HONESTY",
+  "commit": "760f9785aa17bdc7ff5e43526caef0e392ec0406",
+  "committed": "2026-12-01T12:27:30-05:00",
+  "files": {
+    "LICENSE": "9201f9235fa95606efc313386eb830dad6983504ea55b57e3cea1059058510ff",
+    "honesty-local/honesty.py": "e21ec1e010d82b23349df299715d0acb1236a2ff1336a31650f53a86468bc3fb",
+    "honesty-local/bench.py": "d7751d6ca7241562d849e1f14133d7e5ceedd840ab41224f4b59dacfd599555f",
+    "honesty-local/honesty-extension/manifest.json": "f6feff85196064fc7ae32a132804188286387a78c5dd2e419e123a549f825fa6",
+    "honesty-local/honesty-extension/background.js": "8b3c4dac01f240a2d9214584b0c0ea720cbf7d7940d9ee18043024826fd285e4",
+    "honesty-local/honesty-extension/catalog.js": "cdd06e468d60ce9fb7faa842eb8d1175274704f6e7cea9382e333c3d3892edf9",
+    "honesty-local/honesty-extension/popup.html": "d31dc19e7b1422ca1607e3c46d64040da4c7d803e29480fd38877c8e77440b34",
+    "honesty-local/honesty-extension/popup.js": "2e506ac99367b7790730b027e53b01597e04568f6f12007a120b60d22dadc898"
+  }
+}

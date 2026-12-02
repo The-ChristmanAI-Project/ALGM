@@ -40,11 +40,37 @@ export function Honesty() {
         )}
         {feed.state === "offline" && (
           <p className="mt-2 text-sm text-warn">
-            Not connected. Honesty Local is not answering at {HONESTY_LOCAL_URL} ({feed.error}).
-            Start honesty.py on this computer, then refresh. Nothing is shown until it answers.
+            Not connected. Honesty Local is not answering at {HONESTY_LOCAL_URL} ({feed.error}). It
+            ships inside ALGM: run <code>sh startup.sh</code> in the ALGM folder, which starts
+            Honesty Local and ALGM together, then refresh. Nothing is shown until it answers.
           </p>
         )}
         {feed.state === "idle" && <p className="mt-2 text-sm text-muted">Asking Honesty Local…</p>}
+
+        <p className="mt-5 text-[0.6875rem] tracking-[0.14em] text-muted uppercase">Tab Watch</p>
+        {feed.state === "ok" && feed.tabWatchAt !== null ? (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <LivePip />
+            Reporting the AI sites open in Chrome · last report {timeAgo(feed.tabWatchAt)}
+          </p>
+        ) : feed.state === "idle" ? (
+          <p className="mt-2 text-sm text-muted">Asking Honesty Local…</p>
+        ) : (
+          <div className="mt-2 text-sm text-warn">
+            <p>
+              Not reporting
+              {feed.state === "offline" ? ", because Honesty Local is not answering" : ""}. Tab
+              Watch is the Chrome extension that tells Honesty Local which AI sites are open in
+              tabs. It ships inside ALGM, in the folder honesty/honesty-local/honesty-extension.
+              Chrome only lets you add it by hand, once:
+            </p>
+            <ol className="mt-2 list-decimal pl-5 text-muted">
+              <li>Open chrome://extensions in Chrome.</li>
+              <li>Turn on Developer mode, top right.</li>
+              <li>Click Load unpacked and pick that folder.</li>
+            </ol>
+          </div>
+        )}
       </section>
 
       {drift.length > 0 && (

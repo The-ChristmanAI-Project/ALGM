@@ -8,11 +8,13 @@
     "node": ">=22"
   },
   "scripts": {
+    "start": "sh startup.sh",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --experimental-strip-types --test --test-reporter=spec \"src/lib/__tests__/*.test.ts\"",
+    "sync-honesty": "sh scripts/sync-honesty.sh",
     "lint": "eslint .",
     "format": "prettier --write .",
     "check": "npm test && npm run typecheck && npm run lint && npm run build"

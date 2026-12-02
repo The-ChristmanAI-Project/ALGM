@@ -137,7 +137,14 @@ export type HonestySession = {
 
 export type HonestyFeed =
   | { state: "idle" }
-  | { state: "ok"; checkedAt: number; lastScan: string | null; machine: string | null }
+  | {
+      state: "ok";
+      checkedAt: number;
+      lastScan: string | null;
+      machine: string | null;
+      /** When the Honesty Tab Watch extension last reported, if that was recent enough to count. */
+      tabWatchAt: number | null;
+    }
   | { state: "offline"; checkedAt: number; error: string };
 
 /**

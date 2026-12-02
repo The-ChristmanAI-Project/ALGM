@@ -8,7 +8,11 @@ ALGM runs on your computer and nowhere else. Nothing you type into it leaves the
 
 ## How it works with HONESTY
 
-ALGM does not watch anything itself. HONESTY does the watching, through Honesty Local, and ALGM reads what Honesty Local reports.
+ALGM does not watch anything itself. HONESTY does the watching, through Honesty Local, and ALGM reads what Honesty Local reports. ALGM is nothing without Honesty, so ALGM carries it inside: one ALGM download runs with nothing else to install.
+
+- The honesty/ folder holds an exact copy of Honesty Local and the Honesty Tab Watch extension, taken unchanged from one commit of the HONESTY repo on GitHub, with Honesty's Apache 2.0 license. honesty/SOURCE.json names the commit and every file's SHA-256, and the tests fail if any file drifts from it. HONESTY stays its own repo; `sh scripts/sync-honesty.sh` brings in a newer commit. See honesty/README.md.
+- `sh startup.sh` starts that Honesty Local on 127.0.0.1:8787, then ALGM. A Honesty that is already running on its own is left alone and read.
+- Tab Watch needs one step by hand, because Chrome does not let any program add an extension by itself: open chrome://extensions, turn on Developer mode, click Load unpacked, and pick honesty/honesty-local/honesty-extension. The side panel and Where it runs show whether Tab Watch is reporting.
 
 - ALGM asks Honesty Local at http://127.0.0.1:8787/api/models, and /api/tabs for the AI sites its tab extension matched, when it opens and again every 15 seconds. Those are the only network calls ALGM makes, and they never leave the computer.
 - When HONESTY's browser tab extension is installed, Honesty Local reports which AI sites are open in browser tabs too. ALGM shows one as "Open in a tab" when nothing on the wire already covers that company. This is how Gemini shows: Google answers mail, search and Gemini from the same addresses, so the wire alone cannot tell Gemini apart.
@@ -60,7 +64,17 @@ ALGM keeps its state in this browser only, under the key algm-v4. That includes 
 
 ## Running it
 
-Needs Node 22 or newer.
+Needs Node 22 or newer, and Python 3 for Honesty Local.
+
+The quickest way, from the ALGM folder:
+
+```
+sh startup.sh
+```
+
+It starts Honesty Local on 8787 and ALGM on 9099, each only if nothing is already answering there, installs ALGM's packages the first time, and prints the log if either fails. `npm start` does the same. Then open http://127.0.0.1:9099 and load Tab Watch once, as above.
+
+To run ALGM's parts by hand:
 
 ```
 npm ci
@@ -70,13 +84,15 @@ npm ci
 npm run dev
 ```
 
-Then open http://127.0.0.1:9099. Or run `sh startup.sh`, which starts the dev server only if nothing is already answering on 9099, and prints the log if it fails.
+Then open http://127.0.0.1:9099. Started this way, Honesty Local is not started for you: run `python3 honesty/honesty-local/honesty.py --no-browser` too.
 
 Commands:
 
 - `npm run dev`: dev server on 127.0.0.1:9099
 - `npm run build`: the built app, as static files in dist/
 - `npm run preview`: serve dist/ on 127.0.0.1:9099
+- `npm start`: Honesty Local and ALGM together, through startup.sh
+- `npm run sync-honesty`: bring in Honesty Local and Tab Watch from the newest HONESTY commit on GitHub
 - `npm test`: every test in src/lib/\_\_tests\_\_
 - `npm run typecheck`: TypeScript, strict, over src and vite.config.ts
 - `npm run lint`: ESLint

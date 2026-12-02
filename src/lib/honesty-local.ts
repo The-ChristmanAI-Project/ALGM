@@ -355,6 +355,19 @@ type TabMatch = { name: string; provider: string; host: string; tabCount: number
 /** The tab watch reports every minute; a snapshot older than this is not "right now". */
 const TAB_FRESH_MS = 3 * 60_000;
 
+/**
+ * When the Honesty Tab Watch extension last reported to Honesty Local, or null when it has
+ * not reported within TAB_FRESH_MS. The extension reports at least once a minute while
+ * Chrome is open, so null means it is not loaded, Chrome is closed, or it cannot reach 8787.
+ */
+export function tabWatchReportedAt(tabs: unknown, now = Date.now()): number | null {
+  if (!tabs || typeof tabs !== "object") return null;
+  const at = (tabs as Record<string, unknown>).receivedAt;
+  const received = typeof at === "string" ? Date.parse(at) : NaN;
+  if (!Number.isFinite(received) || now - received > TAB_FRESH_MS) return null;
+  return received;
+}
+
 function isTabMatch(m: unknown): m is TabMatch {
   if (!m || typeof m !== "object") return false;
   const o = m as Record<string, unknown>;
@@ -449,13 +462,15 @@ export async function fetchHonestySessions(
     }
     const data = (await res.json()) as { models?: unknown; last_scan?: unknown; machine?: unknown };
     const sessions = sessionsFromRows(data.models, checkedAt);
-    const fromTabs = sessionsFromTabs(await fetchTabs(base), sessions, checkedAt);
+    const tabs = await fetchTabs(base);
+    const fromTabs = sessionsFromTabs(tabs, sessions, checkedAt);
     return {
       feed: {
         state: "ok",
         checkedAt,
         lastScan: typeof data.last_scan === "string" ? data.last_scan : null,
         machine: typeof data.machine === "string" ? data.machine : null,
+        tabWatchAt: tabWatchReportedAt(tabs, checkedAt),
       },
       sessions: [...sessions, ...fromTabs].sort((a, b) => b.at - a.at),
     };

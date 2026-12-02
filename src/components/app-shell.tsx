@@ -110,6 +110,13 @@ function Eyes({ className }: { className?: string }) {
       : feed.state === "offline"
         ? { word: "Off", dot: "bg-bad text-bad", text: "text-bad" }
         : { word: "Checking", dot: "bg-faint text-faint", text: "text-faint" };
+  // Tab Watch reports through Honesty Local, so it can only be seen while Honesty Local answers.
+  const tabs =
+    feed.state === "ok" && feed.tabWatchAt !== null
+      ? { word: "On", dot: "bg-good text-good", text: "text-good" }
+      : feed.state === "idle"
+        ? { word: "Checking", dot: "bg-faint text-faint", text: "text-faint" }
+        : { word: "Off", dot: "bg-bad text-bad", text: "text-bad" };
   return (
     <div
       className={cn(
@@ -122,6 +129,11 @@ function Eyes({ className }: { className?: string }) {
         <span className={cn("glow size-2 shrink-0 rounded-full", state.dot)} aria-hidden="true" />
         Honesty Local
         <span className={cn("ml-auto text-xs", state.text)}>{state.word}</span>
+      </Link>
+      <Link to="/honesty" className="mt-2 flex items-center gap-2.5 text-[0.8125rem]">
+        <span className={cn("glow size-2 shrink-0 rounded-full", tabs.dot)} aria-hidden="true" />
+        Tab Watch
+        <span className={cn("ml-auto text-xs", tabs.text)}>{tabs.word}</span>
       </Link>
     </div>
   );
