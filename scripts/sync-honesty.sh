@@ -11,6 +11,12 @@
 #
 # HONESTY_REPO picks the repo (default: The-ChristmanAI-Project/HONESTY on GitHub).
 # It never reads a local folder: the copy always comes from a fresh clone.
+#
+# One change is made on purpose, and only one: the extension's display name.
+# ALGM's copy shows in Chrome as "ALGM Tab Watch", so it can be told apart from
+# "Honesty Tab Watch" loaded from HONESTY. SOURCE.json keeps the upstream SHA-256 of
+# those files under "files" and the renamed SHA-256 under "renamed", and the tests
+# check that undoing the rename gives back the upstream file exactly.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -27,6 +33,15 @@ honesty-local/honesty-extension/background.js
 honesty-local/honesty-extension/catalog.js
 honesty-local/honesty-extension/popup.html
 honesty-local/honesty-extension/popup.js"
+
+# The display name, in the two files that show it.
+RENAMED="honesty-local/honesty-extension/manifest.json
+honesty-local/honesty-extension/popup.html"
+
+rename() {
+  sed -e 's/Honesty Tab Watch/ALGM Tab Watch/g' -e 's/HONESTY · CHROME TABS/ALGM · CHROME TABS/g' "$1" >"$1.tmp"
+  mv "$1.tmp" "$1"
+}
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/algm-honesty-sync.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
@@ -47,6 +62,14 @@ sha() {
     [ -f "$WORK/src/$f" ] || { echo "HONESTY $COMMIT has no $f" >&2; exit 1; }
     mkdir -p "$DEST/$(dirname "$f")"
     cp "$WORK/src/$f" "$DEST/$f"
+    [ "$first" -eq 1 ] || printf ',\n'
+    first=0
+    printf '    "%s": "%s"' "$f" "$(sha "$DEST/$f")"
+  done
+  printf '\n  },\n  "renamed": {\n'
+  first=1
+  echo "$RENAMED" | while IFS= read -r f; do
+    rename "$DEST/$f"
     [ "$first" -eq 1 ] || printf ',\n'
     first=0
     printf '    "%s": "%s"' "$f" "$(sha "$DEST/$f")"

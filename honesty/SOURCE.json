@@ -11,5 +11,9 @@
     "honesty-local/honesty-extension/catalog.js": "cdd06e468d60ce9fb7faa842eb8d1175274704f6e7cea9382e333c3d3892edf9",
     "honesty-local/honesty-extension/popup.html": "d31dc19e7b1422ca1607e3c46d64040da4c7d803e29480fd38877c8e77440b34",
     "honesty-local/honesty-extension/popup.js": "2e506ac99367b7790730b027e53b01597e04568f6f12007a120b60d22dadc898"
+  },
+  "renamed": {
+    "honesty-local/honesty-extension/manifest.json": "3e97322142c46f40a23f293fc8a8ccaa55592be60d71d29813257b09a8ff3bea",
+    "honesty-local/honesty-extension/popup.html": "efa55bbcc17c2b886af60263ef1014789fc970352b82e21fba99506c4a781224"
   }
 }

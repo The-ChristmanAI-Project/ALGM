@@ -59,7 +59,7 @@ export function Honesty() {
           <div className="mt-2 text-sm text-warn">
             <p>
               Not reporting
-              {feed.state === "offline" ? ", because Honesty Local is not answering" : ""}. Tab
+              {feed.state === "offline" ? ", because Honesty Local is not answering" : ""}. ALGM Tab
               Watch is the Chrome extension that tells Honesty Local which AI sites are open in
               tabs. It ships inside ALGM, in the folder honesty/honesty-local/honesty-extension.
               Chrome only lets you add it by hand, once:

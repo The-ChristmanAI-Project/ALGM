@@ -80,5 +80,5 @@ else
 fi
 
 # 3. Tab Watch. Chrome only loads an unpacked extension by hand, once.
-echo "Tab Watch ships inside ALGM at $EXTENSION"
+echo "ALGM Tab Watch ships inside ALGM at $EXTENSION"
 echo "If it is not loaded yet: chrome://extensions, turn on Developer mode, Load unpacked, pick that folder."

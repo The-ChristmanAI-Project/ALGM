@@ -19,20 +19,53 @@ const source = JSON.parse(readFileSync(join(HONESTY, "SOURCE.json"), "utf8")) as
   repo: string;
   commit: string;
   files: Record<string, string>;
+  renamed: Record<string, string>;
 };
+
+/** Undo the one intended change, the extension's display name, to get the upstream text back. */
+function upstream(text: string): string {
+  return text
+    .replaceAll("ALGM Tab Watch", "Honesty Tab Watch")
+    .replaceAll("ALGM · CHROME TABS", "HONESTY · CHROME TABS");
+}
+
+const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
 test("the copy names the HONESTY repo on GitHub and one exact commit", () => {
   assert.match(source.repo, /^[\w.-]+\/HONESTY$/);
   assert.match(source.commit, /^[0-9a-f]{40}$/);
 });
 
-test("every carried file is exactly the file at that commit", () => {
+test("every carried file is exactly the file at that commit, apart from the display name", () => {
   for (const [path, sum] of Object.entries(source.files)) {
     const file = join(HONESTY, path);
     assert.ok(existsSync(file), `honesty/${path} is missing`);
-    const actual = createHash("sha256").update(readFileSync(file)).digest("hex");
-    assert.equal(actual, sum, `honesty/${path} no longer matches HONESTY ${source.commit}`);
+    if (path in source.renamed) {
+      const text = readFileSync(file, "utf8");
+      assert.equal(sha256(text), source.renamed[path], `honesty/${path} changed beyond the rename`);
+      assert.equal(
+        sha256(upstream(text)),
+        sum,
+        `honesty/${path} differs from HONESTY beyond the name`,
+      );
+    } else {
+      assert.equal(sha256(readFileSync(file)), sum, `honesty/${path} no longer matches HONESTY`);
+    }
   }
+  for (const path of Object.keys(source.renamed)) {
+    assert.ok(path in source.files, `${path} is renamed but not carried`);
+  }
+});
+
+test("ALGM's copy shows in Chrome as ALGM Tab Watch, so it can be told from Honesty Tab Watch", () => {
+  const manifest = JSON.parse(
+    readFileSync(join(HONESTY, "honesty-local/honesty-extension/manifest.json"), "utf8"),
+  ) as { name: string; action: { default_title: string } };
+  assert.equal(manifest.name, "ALGM Tab Watch");
+  assert.equal(manifest.action.default_title, "ALGM Tab Watch");
+  const popup = readFileSync(join(HONESTY, "honesty-local/honesty-extension/popup.html"), "utf8");
+  assert.match(popup, /ALGM · CHROME TABS/);
+  assert.doesNotMatch(popup, /HONESTY · CHROME TABS/);
 });
 
 test("ALGM carries Honesty Local, Tab Watch, and Honesty's Apache 2.0 license", () => {
@@ -69,8 +102,8 @@ test("startup.sh starts the Honesty Local inside ALGM before ALGM, and names the
 test("the sync script copies from GitHub, never from a folder on the computer", () => {
   const sync = readFileSync(join(ROOT, "scripts/sync-honesty.sh"), "utf8");
   assert.match(sync, /git clone [^\n]*"https:\/\/github\.com\/\$REPO\.git"/);
-  for (const path of Object.keys(source.files)) {
-    assert.ok(sync.includes(path), `sync-honesty.sh does not copy ${path}`);
+  for (const path of [...Object.keys(source.files), ...Object.keys(source.renamed)]) {
+    assert.ok(sync.includes(path), `sync-honesty.sh does not handle ${path}`);
   }
 });
 
