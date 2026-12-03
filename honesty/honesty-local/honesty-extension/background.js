@@ -1,7 +1,7 @@
 import { matchTabUrl } from "./catalog.js";
 
 const LOCAL_TABS_URL = "http://127.0.0.1:8787/api/tabs";
-const HEARTBEAT_ALARM = "honesty-tab-heartbeat";
+const HEARTBEAT_ALARM = "algm-tab-heartbeat";
 
 let debounceTimer = null;
 
@@ -151,7 +151,7 @@ async function reportToLocal(reason = "event") {
     : { totalTabs: 0, tabs: [], matched: [] };
 
   const payload = {
-    source: "honesty-extension",
+    source: "algm-extension",
     browser: detectBrowserName(),
     armed,
     reason,
