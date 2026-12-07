@@ -1,6 +1,8 @@
 # ALGM, Advanced Learning Guidance Management
 
-Know the door before you walk through it.
+![ALGM, know who's at your table](docs/algm-title.png)
+
+Know who's at your table.
 
 Ask what you want to do, for example "I want to swarm with Claude", and ALGM tells you whether that model, through that door, can do it. Not whether the brand can. Not whether the marketing says so. Whether that door can.
 
