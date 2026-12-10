@@ -101,6 +101,7 @@ const HOSTED_DOOR_OWNER: Record<string, string> = {
   mistral: "mistral-large",
   deepseek: "deepseek-v3",
   xai: "grok",
+  nvidia: "nvidia-nim",
 };
 
 const LOCAL_DOOR_OWNER: [string, string][] = [
@@ -115,6 +116,16 @@ function isLocalProvider(row: HonestyRow): boolean {
 
 function isOllama(row: HonestyRow): boolean {
   return (row.provider || "").toLowerCase() === "ollama";
+}
+
+/** A NIM container answering on a port of this computer, as honesty.py names it. */
+function isLocalNim(row: HonestyRow): boolean {
+  return (row.provider || "").toLowerCase() === "nvidia nim";
+}
+
+function viaBrowser(row: HonestyRow): boolean {
+  const via = (row.via || "").toLowerCase();
+  return BROWSERS.some((b) => via.includes(b));
 }
 
 function rowText(row: HonestyRow): string {
@@ -134,6 +145,8 @@ export function atlasModelFor(row: HonestyRow): string | undefined {
 function doorOwnerFor(row: HonestyRow): string | undefined {
   // Ollama answering from ollama.com is Ollama's cloud, whatever family the model is.
   if (isOllama(row) && row.where !== "local") return "ollama";
+  // A NIM on loopback answers through NIM's own door on this computer, whatever model it serves.
+  if (isLocalNim(row)) return "nvidia-nim";
   if (isLocalProvider(row)) {
     const text = rowText(row);
     const family = LOCAL_DOOR_OWNER.find(([name]) => text.includes(name))?.[1];
@@ -146,7 +159,6 @@ function doorOwnerFor(row: HonestyRow): string | undefined {
 /** The kind of door the observed path is, from what Honesty Local saw. */
 export function observedKind(row: HonestyRow): EnvKind {
   const host = (row.host || "").toLowerCase();
-  const via = (row.via || "").toLowerCase();
   if (row.where === "local") return "local";
   if (
     host.includes("bedrock") ||
@@ -156,7 +168,7 @@ export function observedKind(row: HonestyRow): EnvKind {
   ) {
     return "enterprise";
   }
-  if (BROWSERS.some((b) => via.includes(b))) return "web";
+  if (viaBrowser(row)) return "web";
   if (WEB_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) return "web";
   return "api";
 }
@@ -342,15 +354,31 @@ export function sessionsFromRows(rows: unknown, now = Date.now()): HonestySessio
   return all
     .filter((r) => r.status === "in_use" || r.status === "configured")
     .map((r) =>
-      isOllama(r) && r.source === "wire" && !cloud
+      // A browser on ollama.com is the website, not the Ollama app's own update check.
+      isOllama(r) && r.source === "wire" && !cloud && !viaBrowser(r)
         ? ollamaAppSession(r, now)
         : sessionFromRow(r, now),
     )
     .sort((a, b) => b.at - a.at);
 }
 
+/** A session answering on this computer, which is never the same path as a website in a tab. */
+function onThisComputer(s: HonestySession): boolean {
+  const env = s.door ? getEnv(s.door.modelId, s.door.envId) : undefined;
+  return env ? env.kind === "local" : s.place.endsWith("· on this computer");
+}
+
 /** One AI site the Honesty tab watch matched in the browser, as honesty-extension sends it. */
 type TabMatch = { name: string; provider: string; host: string; tabCount: number };
+
+/**
+ * The company a matched site belongs to. The tab watch files the sites of programs that run
+ * models on a computer (Ollama, LM Studio, Open WebUI) under the provider "Local". Their sites
+ * are those companies' own, so the site's name is the company: ollama.com is Ollama's.
+ */
+function tabProvider(m: TabMatch): string {
+  return m.provider.toLowerCase() === "local" ? m.name : m.provider;
+}
 
 /** The tab watch reports every minute; a snapshot older than this is not "right now". */
 const TAB_FRESH_MS = 3 * 60_000;
@@ -388,6 +416,8 @@ function isTabMatch(m: unknown): m is TabMatch {
  * itself. Only the sites it matched are read here, never the other tabs.
  *
  * A site is added only when no session from the wire or a config already covers that company.
+ * A runtime on this computer does not cover it: Ollama answering here and ollama.com open in a
+ * tab are two different doors, so both are shown.
  */
 export function sessionsFromTabs(
   tabs: unknown,
@@ -400,16 +430,19 @@ export function sessionsFromTabs(
   if (!Number.isFinite(received) || now - received > TAB_FRESH_MS) return [];
   if (!Array.isArray(o.matched)) return [];
   const browser = typeof o.browser === "string" && o.browser !== "" ? o.browser : "the browser";
-  const have = new Set(covered.map((s) => s.provider.toLowerCase()));
+  const have = new Set(
+    covered.filter((s) => !onThisComputer(s)).map((s) => s.provider.toLowerCase()),
+  );
   const out: HonestySession[] = [];
   for (const m of o.matched.filter(isTabMatch)) {
-    const provider = m.provider.toLowerCase();
+    const company = tabProvider(m);
+    const provider = company.toLowerCase();
     if (have.has(provider)) continue;
     have.add(provider);
     const row: HonestyRow = {
       id: `${provider}-tab`,
       name: m.name,
-      provider: m.provider,
+      provider: company,
       where: "datacenter",
       role: "chat",
       status: "in_use",

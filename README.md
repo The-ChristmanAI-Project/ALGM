@@ -43,7 +43,7 @@ These are written into the app, not stored as settings, so nothing can switch th
 
 The guide is written by hand, in src/lib/catalog.ts. Inside the app and the code it is also called the atlas. It is not live. It does not fetch anyone's terms or model lists, and the app says so wherever it shows the guide. Check the current terms before you lean on an entry.
 
-It covers these models: Claude Opus 4, Claude Sonnet 4, GPT-5, Gemini 2.5 Pro, Grok, Mistral Large, DeepSeek V3, two that run on the computer, Llama 3.3 70B and Qwen 2.5 72B, and Ollama itself, on the computer or on its cloud. In all, the guide holds 10 models and 20 doors across 13 capabilities. A door is one way in to a model, such as a chat website, an API, an enterprise cloud, or a runtime on the computer.
+It covers these models: Claude Opus 4, Claude Sonnet 4, GPT-5, Gemini 2.5 Pro, Grok, Mistral Large, DeepSeek V3, two that run on the computer, Llama 3.3 70B and Qwen 2.5 72B, Ollama itself, on the computer, on its cloud or as ollama.com in the browser, and NVIDIA NIM, on build.nvidia.com, through NVIDIA's API catalog, or as a container on the computer. In all, the guide holds 11 models and 24 doors across 13 capabilities. A door is one way in to a model, such as a chat website, an API, an enterprise cloud, or a runtime on the computer.
 
 Capabilities: multi-agent swarm, tool use, computer use, vision, image generation, video generation, voice, code execution, web search, long context, fine-tune, offline, on-device.
 

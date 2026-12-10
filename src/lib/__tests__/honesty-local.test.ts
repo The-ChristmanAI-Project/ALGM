@@ -11,6 +11,9 @@ import {
   versionIn,
 } from "../honesty-local.ts";
 import type { HonestyRow } from "../types.ts";
+import { getEnv } from "../catalog.ts";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const NOW = Date.UTC(2026, 11, 1, 14, 0, 0);
 
@@ -430,4 +433,163 @@ test("a stale or missing tab snapshot adds nothing", () => {
   assert.equal(sessionsFromTabs(old, [], NOW).length, 0);
   assert.equal(sessionsFromTabs(null, [], NOW).length, 0);
   assert.equal(sessionsFromTabs({ receivedAt: "nope", matched: [] }, [], NOW).length, 0);
+});
+
+/** The tab watch's own matcher, from the extension ALGM carries, so these tests use its real output. */
+type TabWatchHit = { name: string; provider: string; host: string } | null;
+async function tabWatchMatcher(): Promise<(url: string) => TabWatchHit> {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const file = join(root, "honesty", "honesty-local", "honesty-extension", "catalog.js");
+  const mod = (await import(pathToFileURL(file).href)) as {
+    matchTabUrl: (url: string) => TabWatchHit;
+  };
+  return mod.matchTabUrl;
+}
+
+/** Group matched tabs the way the extension's background.js does: one entry per site name and host. */
+function snapshotOf(hits: TabWatchHit[]) {
+  const grouped = new Map<
+    string,
+    { name: string; provider: string; host: string; tabCount: number }
+  >();
+  for (const ai of hits) {
+    if (!ai) continue;
+    const key = `${ai.name}|${ai.host}`;
+    const e = grouped.get(key) ?? {
+      name: ai.name,
+      provider: ai.provider,
+      host: ai.host,
+      tabCount: 0,
+    };
+    e.tabCount += 1;
+    grouped.set(key, e);
+  }
+  return {
+    browser: "Chrome",
+    receivedAt: new Date(NOW - 30_000).toISOString(),
+    matched: [...grouped.values()],
+  };
+}
+
+test("NVIDIA NIM and Ollama open in Chrome tabs land on their doors in ALGM's guide", async () => {
+  const match = await tabWatchMatcher();
+  const tabs = snapshotOf([
+    match("https://build.nvidia.com/moonshotai/kimi-k3_1-pro"),
+    match("https://ollama.com/dashboard"),
+    match("https://ollama.com/library/qwen3.8"),
+  ]);
+  const out = sessionsFromTabs(tabs, [], NOW);
+  const nim = out.find((s) => s.observed === "NVIDIA NIM");
+  const ollama = out.find((s) => s.observed === "Ollama");
+  assert.ok(nim, "the NIM tab was dropped");
+  assert.ok(ollama, "the Ollama tabs were dropped");
+
+  assert.deepEqual(nim.door, { modelId: "nvidia-nim", envId: "nim-web" });
+  assert.equal(nim.scored, true);
+  assert.equal(nim.openTab, true);
+  assert.equal(nim.honesty, getEnv("nvidia-nim", "nim-web")?.data.honesty);
+  assert.equal(nim.place, "Chrome · build.nvidia.com");
+
+  assert.deepEqual(ollama.door, { modelId: "ollama", envId: "ollama-web" });
+  assert.equal(ollama.provider, "Ollama");
+  assert.equal(ollama.scored, true);
+  assert.match(ollama.note, /open in 2 tabs in Chrome on ollama\.com/);
+});
+
+test("a site the tab watch files as Local is its own company, so LM Studio is never folded into Ollama", async () => {
+  const match = await tabWatchMatcher();
+  const out = sessionsFromTabs(
+    snapshotOf([match("https://ollama.com/library"), match("https://lmstudio.ai/models")]),
+    [],
+    NOW,
+  );
+  assert.deepEqual(out.map((s) => s.provider).sort(), ["LM Studio", "Ollama"]);
+  const lm = out.find((s) => s.provider === "LM Studio");
+  assert.ok(lm);
+  // The guide has no LM Studio entry, so it stays unscored rather than borrowing Ollama's door.
+  assert.equal(lm.scored, false);
+  assert.equal(lm.door, undefined);
+});
+
+test("ollama.com in a tab shows beside Ollama running here, since they are two doors", async () => {
+  const match = await tabWatchMatcher();
+  const covered = sessionsFromRows([row({ id: "llama3.2:3b", name: "llama3.2:3b" })], NOW);
+  const out = sessionsFromTabs(snapshotOf([match("https://ollama.com/dashboard")]), covered, NOW);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0]?.door, { modelId: "ollama", envId: "ollama-web" });
+});
+
+test("an Ollama tab adds nothing when the wire already shows Chrome on ollama.com", async () => {
+  const match = await tabWatchMatcher();
+  const covered = sessionsFromRows(
+    [
+      row({
+        id: "ollama-live",
+        name: "Ollama live session",
+        where: "datacenter",
+        source: "wire",
+        host: "ollama.com",
+        via: "Google Chrome",
+      }),
+    ],
+    NOW,
+  );
+  const out = sessionsFromTabs(snapshotOf([match("https://ollama.com/dashboard")]), covered, NOW);
+  assert.equal(out.length, 0);
+});
+
+test("a NIM on this computer goes through NIM's own door, whatever model it serves", () => {
+  const s = sessionFromRow(
+    row({
+      id: "moonshotai/kimi-k3.1-pro",
+      name: "moonshotai/kimi-k3.1-pro",
+      provider: "NVIDIA NIM",
+      where: "local",
+      status: "reachable",
+      source: "nim-local",
+      host: "127.0.0.1:8000",
+      via: "NVIDIA NIM",
+    }),
+    NOW,
+  );
+  assert.deepEqual(s.door, { modelId: "nvidia-nim", envId: "nim-local" });
+  assert.equal(s.scored, true);
+  assert.equal(s.drift, false);
+  assert.equal(s.place, "NVIDIA NIM · on this computer");
+});
+
+test("NVIDIA's hosted API on the wire lands on the API catalog door", () => {
+  const s = sessionFromRow(
+    row({
+      id: "nvidia-live",
+      name: "NVIDIA live session",
+      provider: "NVIDIA",
+      where: "datacenter",
+      source: "wire",
+      host: "integrate.api.nvidia.com",
+      via: "python3",
+    }),
+    NOW,
+  );
+  assert.deepEqual(s.door, { modelId: "nvidia-nim", envId: "nim-api" });
+  assert.equal(s.scored, true);
+});
+
+test("Chrome on ollama.com is the website, not the Ollama app checking for updates", () => {
+  const [s] = sessionsFromRows(
+    [
+      row({
+        id: "ollama-live",
+        name: "Ollama live session",
+        where: "datacenter",
+        source: "wire",
+        host: "ollama.com",
+        via: "Google Chrome",
+      }),
+    ],
+    NOW,
+  );
+  assert.ok(s);
+  assert.deepEqual(s.door, { modelId: "ollama", envId: "ollama-web" });
+  assert.doesNotMatch(s.note, /Ollama app/);
 });
